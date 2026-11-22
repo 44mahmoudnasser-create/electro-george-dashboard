@@ -12,14 +12,19 @@ export const ROLE_LABEL: Record<string, string> = {
   purchase: "المشتريات",
 };
 
+// أسماء الأقسام الثابتة (اسم واحد لكل قسم في كل الشاشات، من غير كلمة "قسم")
 export const DEPT_LABEL: Record<string, string> = {
-  SHEET: "قسم الصاج",
-  PAINT: "قسم الدهان",
-  // "assembly" في الداتابيز اسم قديم لقسم التجميع الميكانيكي (009_departments_aliases)
-  ASSEMBLY: "التجميع الميكانيكي",
+  SHEET: "الصاج",
+  PAINT: "الدهان",
   ELEC_ASSEMBLY: "التجميع الكهربي",
   MECH_ASSEMBLY: "التجميع الميكانيكي",
+  // "assembly" في الداتابيز اسم قديم لقسم التجميع الميكانيكي (009_departments_aliases)
+  ASSEMBLY: "التجميع الميكانيكي",
   DESIGN: "مكتب التصميم",
+  PURCHASE: "المشتريات",
+  // سلسلة الإمداد قسم فيه تدرج وظيفي: SUPMANAGER هو مديره
+  SUPPLYCHAIN: "سلسلة الإمداد",
+  SUPMANAGER: "مدير سلسلة الإمداد",
 };
 
 export const roleLabel = (role?: string | null) =>

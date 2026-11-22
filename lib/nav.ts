@@ -31,7 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/work-orders",   label: "أوامر الشغل",       short: "أوامر",    icon: ClipboardList,   group: "production" },
   { href: "/monitoring/sheet", label: "متابعة الصاج",   short: "الصاج",    icon: Scissors,        group: "production" },
   { href: "/monitoring/paint", label: "متابعة الدهان",  short: "الدهان",   icon: Paintbrush,      group: "production" },
-  { href: "/monitoring/assembly", label: "التجميع الميكانيكي", short: "التجميع", icon: Cog,     group: "production" },
+  { href: "/monitoring/assembly", label: "التجميع الميكانيكي", short: "التجميع الميكانيكي", icon: Cog,     group: "production" },
   { href: "/attendance",    label: "الحضور",            short: "الحضور",   icon: CalendarCheck,   group: "people", secretaryVisible: true },
   { href: "/technicians",   label: "الفنيين",           short: "الفنيين",  icon: Users,           group: "people", secretaryVisible: true },
   { href: "/skills",        label: "المهارات",          short: "المهارات", icon: Wrench,          group: "people" },

@@ -37,7 +37,7 @@ const TONE_BG: Record<Tone, string> = {
 const STAGES = [
   { code: "SHEET", label: "الصاج" },
   { code: "PAINT", label: "الدهان" },
-  { code: "ELEC_ASSEMBLY", label: "تجميع الكهرباء" },
+  { code: "ELEC_ASSEMBLY", label: "التجميع الكهربي" },
   { code: "MECH_ASSEMBLY", label: "التجميع الميكانيكي" },
 ] as const;
 const STAGE_DONE = ["مكتمل", "Finished"];
