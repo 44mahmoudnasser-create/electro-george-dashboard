@@ -14,7 +14,7 @@ export default async function WarehouseLocationsPage() {
   const supabase = createSupabaseServerClient();
   const { data: locations } = await supabase
     .from("wh_locations")
-    .select("id, code, name, parent_id, level, status, capacity")
+    .select("id, code, name, level, status, capacity")
     .order("code");
 
   return (
