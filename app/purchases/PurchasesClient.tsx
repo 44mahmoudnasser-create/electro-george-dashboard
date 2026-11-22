@@ -38,6 +38,7 @@ interface PurchaseItem {
   category: Category;
   quantity: number;
   received_qty: number;                  // الكمية اللي اتوردت فعلاً
+  receipts?: { id: number; qty: number; received_on: string }[];   // كل توريدة على حدة
   status: string;
   expected_supply_date: string | null;   // التاريخ المتوقع للتوريد
   supply_date: string | null;            // آخر تاريخ توريد فعلي
@@ -386,13 +387,23 @@ export default function PurchasesClient({
         .eq("id", r.item.id);
       if (error) { toast.error(error.message); setSaving(false); return; }
     }
+    // كل توريدة بتتحفظ كصف مستقل في سجل التوريدات
+    const { data: savedReceipts, error: receiptErr } = await supabase
+      .from("purchase_item_receipts")
+      .insert(rows.map(r => ({ purchase_item_id: r.item.id, qty: r.now, received_on: todayStr })))
+      .select("id, purchase_item_id, qty, received_on");
+    if (receiptErr) toast.error(`تم تحديث البنود بس سجل التوريد ماتسجلش: ${receiptErr.message}`);
+    const newReceipts = (savedReceipts ?? []) as { id: number; purchase_item_id: number; qty: number; received_on: string }[];
+
     const byId = new Map(rows.map(r => [r.item.id, r]));
     setOrders(prev => prev.map(o => o.id === receiveOrderId ? {
       ...o,
       status: o.status === "جديد" ? "مفتوح" : o.status,
       purchase_items: o.purchase_items.map(it => {
         const r = byId.get(it.id);
-        return r ? { ...it, received_qty: r.total, status: r.status, supply_date: todayStr } : it;
+        if (!r) return it;
+        const added = newReceipts.filter(x => x.purchase_item_id === it.id).map(x => ({ id: x.id, qty: Number(x.qty), received_on: x.received_on }));
+        return { ...it, received_qty: r.total, status: r.status, supply_date: todayStr, receipts: [...(it.receipts ?? []), ...added] };
       }),
     } : o));
     setSelItems(prev => { const n = new Set(prev); rows.forEach(r => n.delete(r.item.id)); return n; });
@@ -644,19 +655,37 @@ export default function PurchasesClient({
                                   </td>
                                 )}
                               </tr>
-                              {item.received_qty > 0 && item.received_qty < item.quantity && (
+                              {item.received_qty > 0 && (
                                 <>
-                                  <tr className="bg-card2/30">
-                                    {canReceive && <td />}
-                                    <td className="ps-8 text-xs text-subtext">↳ تم التوريد</td>
-                                    <td className="tabular-nums text-xs">{item.received_qty}</td>
-                                    <td />
-                                    <td />
-                                    <td />
-                                    <td className="tabular-nums text-xs text-subtext">{item.supply_date ?? "—"}</td>
-                                    <td><Badge label="تم التوريد" /></td>
-                                    {showActions && <td />}
-                                  </tr>
+                                  {/* كل توريدة صف مستقل (من السجل). البنود القديمة اللي معندهاش سجل بتتعرض صف واحد */}
+                                  {item.receipts?.length ? [...item.receipts]
+                                    .sort((a, b) => a.received_on.localeCompare(b.received_on) || a.id - b.id)
+                                    .map((rc, i) => (
+                                      <tr key={rc.id} className="bg-card2/30">
+                                        {canReceive && <td />}
+                                        <td className="ps-8 text-xs text-subtext">↳ توريدة {i + 1}</td>
+                                        <td className="tabular-nums text-xs">{rc.qty}</td>
+                                        <td />
+                                        <td />
+                                        <td />
+                                        <td className="tabular-nums text-xs text-subtext">{rc.received_on}</td>
+                                        <td><Badge label="تم التوريد" /></td>
+                                        {showActions && <td />}
+                                      </tr>
+                                    )) : (
+                                    <tr className="bg-card2/30">
+                                      {canReceive && <td />}
+                                      <td className="ps-8 text-xs text-subtext">↳ تم التوريد</td>
+                                      <td className="tabular-nums text-xs">{item.received_qty}</td>
+                                      <td />
+                                      <td />
+                                      <td />
+                                      <td className="tabular-nums text-xs text-subtext">{item.supply_date ?? "—"}</td>
+                                      <td><Badge label="تم التوريد" /></td>
+                                      {showActions && <td />}
+                                    </tr>
+                                  )}
+                                  {item.received_qty < item.quantity && (
                                   <tr className="bg-card2/30">
                                     {canReceive && <td />}
                                     <td className="ps-8 text-xs text-subtext">↳ المتبقي</td>
@@ -687,6 +716,7 @@ export default function PurchasesClient({
                                       </td>
                                     )}
                                   </tr>
+                                  )}
                                 </>
                               )}
                               </Fragment>
