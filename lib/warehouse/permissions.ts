@@ -5,12 +5,28 @@
 export const WH_PERMISSION = {
   viewInventory: "view_inventory",
   manageMaster: "manage_master",
+  receive: "receive",
+  requestCreate: "request_create",
+  requestReview: "request_review",
+  issue: "issue",
+  transfer: "transfer",
+  returnCreate: "return_create",
+  returnVerify: "return_verify",
 } as const;
 
+// لازم تطابق wh_role_permissions في migrations 040 و 041
 const MATRIX: Record<string, string[]> = {
-  admin: [WH_PERMISSION.viewInventory],
-  manager: [WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster],
-  warehouse: [WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster],
+  admin: [WH_PERMISSION.viewInventory, WH_PERMISSION.requestCreate, WH_PERMISSION.returnCreate],
+  manager: [
+    WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster, WH_PERMISSION.receive,
+    WH_PERMISSION.requestCreate, WH_PERMISSION.requestReview, WH_PERMISSION.issue,
+    WH_PERMISSION.transfer, WH_PERMISSION.returnCreate, WH_PERMISSION.returnVerify,
+  ],
+  warehouse: [
+    WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster, WH_PERMISSION.receive,
+    WH_PERMISSION.requestReview, WH_PERMISSION.issue, WH_PERMISSION.transfer, WH_PERMISSION.returnVerify,
+  ],
+  secretary: [WH_PERMISSION.requestCreate, WH_PERMISSION.returnCreate],
 };
 
 export const whCan = (role: string | null | undefined, permission: string) =>

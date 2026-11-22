@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, ClipboardList, FolderOpen, AlertTriangle,
   ShoppingCart, CalendarCheck, BarChart3, Scissors, Paintbrush,
-  Hammer, History, Cog, Warehouse, MapPin, Boxes, type LucideIcon,
+  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -45,6 +45,10 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/warehouse/locations", label: "مواقع المخزن",  short: "المواقع",  icon: MapPin,    group: "warehouse" },
   { href: "/warehouse/items",    label: "أصناف المخزن",  short: "الأصناف",  icon: Boxes,     group: "warehouse" },
   { href: "/warehouse/inventory",label: "أرصدة المخزن",  short: "الأرصدة",  icon: Boxes,     group: "warehouse" },
+  { href: "/warehouse/receiving", label: "استلام المخزن", short: "الاستلام", icon: ArrowDownToLine, group: "warehouse" },
+  { href: "/warehouse/requests",  label: "طلبات الصرف",   short: "الصرف",    icon: ClipboardList,   group: "warehouse", secretaryVisible: true },
+  { href: "/warehouse/transfers", label: "التحويلات",     short: "التحويل",  icon: ArrowLeftRight,  group: "warehouse" },
+  { href: "/warehouse/returns",   label: "المرتجعات",     short: "المرتجع",  icon: Undo2,           group: "warehouse", secretaryVisible: true },
 ];
 
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
@@ -54,6 +58,8 @@ export function navForRole(role: string | null | undefined, department?: string 
   if (PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase())) return NAV_ITEMS.filter(n => n.href === "/purchases");
   // أمين المخزن يشوف قسم المخزن بس
   if (role === "warehouse") return NAV_ITEMS.filter(n => n.group === "warehouse");
+  // السكرتير: طلبات الصرف والمرتجعات لقسمه بس (الأزرار نفسها بتتقفل من الداتابيز)
+  if (role === "secretary") return NAV_ITEMS.filter(n => n.secretaryVisible);
   if (role === "secretary") return NAV_ITEMS.filter(n => n.secretaryVisible);
   return NAV_ITEMS;
 }
