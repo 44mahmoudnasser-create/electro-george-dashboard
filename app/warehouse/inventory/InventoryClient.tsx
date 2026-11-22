@@ -22,7 +22,7 @@ export default function InventoryClient({ rows, locations }: {
 }) {
   const [q, setQ] = useState("");
   const [locCode, setLocCode] = useState("");
-  const [onlyStock, setOnlyStock] = useState(true);
+  const [onlyStock, setOnlyStock] = useState(false);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();

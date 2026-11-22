@@ -40,7 +40,6 @@ export default async function WarehouseDashboardPage() {
     locationsCount: (locations ?? []).filter(l => l.status === "ACTIVE").length,
     lowStock,
     byLocation: (locations ?? [])
-      .filter(l => l.level !== "AREA")
       .map(l => ({ id: l.id, code: l.code, name: l.name, available: availByLocation.get(l.id) ?? 0 }))
       .filter(l => l.available > 0),
     recent: (recent ?? []).map((r: any) => ({
