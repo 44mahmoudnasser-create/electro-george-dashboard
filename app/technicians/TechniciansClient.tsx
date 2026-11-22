@@ -198,7 +198,7 @@ export default function TechniciansClient({
             <Field label="القسم" required>
               <select value={formDept} onChange={e => setFormDept(e.target.value)} className="eg-select">
                 <option value="">— اختار القسم —</option>
-                {["SHEET", "PAINT", "ASSEMBLY"].map(d => <option key={d} value={d}>{deptLabel(d)}</option>)}
+                {["SHEET", "PAINT", "ELEC_ASSEMBLY", "MECH_ASSEMBLY"].map(d => <option key={d} value={d}>{deptLabel(d)}</option>)}
               </select>
             </Field>
           )}
