@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, ClipboardList, FolderOpen, AlertTriangle,
   ShoppingCart, CalendarCheck, BarChart3, Scissors, Paintbrush,
-  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, type LucideIcon,
+  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, ShieldCheck, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -49,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/warehouse/requests",  label: "طلبات الصرف",   short: "الصرف",    icon: ClipboardList,   group: "warehouse", secretaryVisible: true },
   { href: "/warehouse/transfers", label: "التحويلات",     short: "التحويل",  icon: ArrowLeftRight,  group: "warehouse" },
   { href: "/warehouse/returns",   label: "المرتجعات",     short: "المرتجع",  icon: Undo2,           group: "warehouse", secretaryVisible: true },
+  { href: "/warehouse/permissions", label: "صلاحيات المخزن", short: "الصلاحيات", icon: ShieldCheck, group: "warehouse" },
 ];
 
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
