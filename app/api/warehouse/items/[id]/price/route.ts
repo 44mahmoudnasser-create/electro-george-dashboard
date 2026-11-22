@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { currentUser } from "@/lib/warehouse/api-auth";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { decryptValue } from "@/lib/warehouse/secure";
 
 // عرض سعر الصنف: لازم الباسورد يتكتب تاني، والسعر بيرجع مرة واحدة بس للطلب ده
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   const me = await currentUser();
   if (!me) return NextResponse.json({ error: "مش مسجل دخول" }, { status: 401 });
-  if (!whCan(me.role, WH_PERMISSION.viewPrices)) return NextResponse.json({ error: "مش مسموحلك تشوف الأسعار" }, { status: 403 });
+  if (!(await loadWhPerms(me.role)).has(WH_PERMISSION.viewPrices)) return NextResponse.json({ error: "مش مسموحلك تشوف الأسعار" }, { status: 403 });
 
   const { password } = (await req.json().catch(() => ({}))) as { password?: string };
   if (!password) return NextResponse.json({ error: "اكتب كلمة المرور" }, { status: 400 });

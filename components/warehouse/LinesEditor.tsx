@@ -8,8 +8,10 @@ export type LineRow = { key: number; item_id: string; qty: string; batch: string
 let seq = 1;
 export const newLine = (): LineRow => ({ key: seq++, item_id: "", qty: "1", batch: "", serial: "" });
 
-export default function LinesEditor({ items, rows, onChange }: {
+export default function LinesEditor({ items, rows, onChange, showBatchSerial = true }: {
   items: WhItemOpt[]; rows: LineRow[]; onChange: (rows: LineRow[]) => void;
+  // طلب الصرف مش بيحدد باتش/سيريال، المخزن بيختارهم وقت الصرف
+  showBatchSerial?: boolean;
 }) {
   const update = (key: number, patch: Partial<LineRow>) =>
     onChange(rows.map(r => (r.key === key ? { ...r, ...patch } : r)));
@@ -20,7 +22,7 @@ export default function LinesEditor({ items, rows, onChange }: {
         const item = items.find(i => String(i.id) === r.item_id);
         return (
           <div key={r.key} className="grid grid-cols-12 items-end gap-2 rounded-lg border border-border/70 bg-card2/40 p-2">
-            <div className="col-span-12 sm:col-span-5">
+            <div className={showBatchSerial ? "col-span-12 sm:col-span-5" : "col-span-10 sm:col-span-8"}>
               <Field label={`الصنف ${idx + 1}`} required>
                 <select value={r.item_id} onChange={e => update(r.key, { item_id: e.target.value, batch: "", serial: "" })} className="eg-select">
                   <option value="">— اختار —</option>
@@ -28,25 +30,29 @@ export default function LinesEditor({ items, rows, onChange }: {
                 </select>
               </Field>
             </div>
-            <div className="col-span-4 sm:col-span-2">
+            <div className={showBatchSerial ? "col-span-4 sm:col-span-2" : "col-span-10 sm:col-span-3"}>
               <Field label="الكمية" required>
                 <input type="number" min="0" step="any" value={r.qty}
                   onChange={e => update(r.key, { qty: e.target.value })} className="eg-input tabular-nums" />
               </Field>
             </div>
-            <div className="col-span-4 sm:col-span-2">
-              <Field label="باتش" required={!!item?.track_batch}>
-                <input value={r.batch} disabled={!item?.track_batch}
-                  onChange={e => update(r.key, { batch: e.target.value })} className="eg-input" dir="ltr" />
-              </Field>
-            </div>
-            <div className="col-span-3 sm:col-span-2">
-              <Field label="سيريال" required={!!item?.track_serial}>
-                <input value={r.serial} disabled={!item?.track_serial}
-                  onChange={e => update(r.key, { serial: e.target.value })} className="eg-input" dir="ltr" />
-              </Field>
-            </div>
-            <div className="col-span-1 flex justify-end pb-1">
+            {showBatchSerial && (
+              <>
+                <div className="col-span-4 sm:col-span-2">
+                  <Field label="باتش" required={!!item?.track_batch}>
+                    <input value={r.batch} disabled={!item?.track_batch}
+                      onChange={e => update(r.key, { batch: e.target.value })} className="eg-input" dir="ltr" />
+                  </Field>
+                </div>
+                <div className="col-span-3 sm:col-span-2">
+                  <Field label="سيريال" required={!!item?.track_serial}>
+                    <input value={r.serial} disabled={!item?.track_serial}
+                      onChange={e => update(r.key, { serial: e.target.value })} className="eg-input" dir="ltr" />
+                  </Field>
+                </div>
+              </>
+            )}
+            <div className="col-span-2 flex justify-end pb-1 sm:col-span-1">
               <button type="button" onClick={() => onChange(rows.filter(x => x.key !== r.key))}
                 disabled={rows.length === 1} className="eg-icon-btn-danger" aria-label="حذف السطر">
                 <Trash2 className="size-3.5" />

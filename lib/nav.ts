@@ -55,19 +55,41 @@ export const NAV_ITEMS: NavItem[] = [
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
 export const PURCHASE_TEAM_DEPTS = ["purchase", "supmanager"];
 
-export function navForRole(role: string | null | undefined, department?: string | null): NavItem[] {
-  if (PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase())) return NAV_ITEMS.filter(n => n.href === "/purchases");
-  // أمين المخزن يشوف قسم المخزن بس
-  if (role === "warehouse") return NAV_ITEMS.filter(n => n.group === "warehouse");
-  // السكرتير: طلبات الصرف والمرتجعات لقسمه بس (الأزرار نفسها بتتقفل من الداتابيز)
+// الصلاحية اللي بتفتح كل رابط في قسم المخزن (أي واحدة منهم تكفي)
+export const WH_NAV_PERMS: Record<string, string[]> = {
+  "/warehouse": ["view_inventory"],
+  "/warehouse/locations": ["view_inventory"],
+  "/warehouse/items": ["view_inventory"],
+  "/warehouse/inventory": ["view_inventory"],
+  "/warehouse/receiving": ["view_inventory"],
+  "/warehouse/requests": ["view_inventory", "request_create"],
+  "/warehouse/transfers": ["view_inventory"],
+  "/warehouse/returns": ["view_inventory", "return_create"],
+  "/warehouse/permissions": ["manage_permissions"],
+};
+
+export function navForRole(
+  role: string | null | undefined,
+  department?: string | null,
+  whPerms: string[] = [],
+): NavItem[] {
+  // فريق الشراء (بالقسم أو بالدور) بيشوف صفحة طلبات الشراء بس
+  if (PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase()) || role === "purchase") {
+    return NAV_ITEMS.filter(n => n.href === "/purchases");
+  }
+  if (role === "admin" || role === "manager") return NAV_ITEMS;
   if (role === "secretary") return NAV_ITEMS.filter(n => n.secretaryVisible);
-  if (role === "secretary") return NAV_ITEMS.filter(n => n.secretaryVisible);
-  return NAV_ITEMS;
+  // باقي الأدوار (أمين المخزن، DC، Material): قسم المخزن بس، كل رابط حسب صلاحيته
+  return NAV_ITEMS.filter(n => {
+    if (n.group !== "warehouse") return false;
+    const need = WH_NAV_PERMS[n.href] ?? [];
+    return need.some(p => whPerms.includes(p));
+  });
 }
 
 // الروابط مقسمة على مجموعات (المجموعات الفاضية بتتشال)
-export function navGroupsForRole(role: string | null | undefined, department?: string | null) {
-  const items = navForRole(role, department);
+export function navGroupsForRole(role: string | null | undefined, department?: string | null, whPerms: string[] = []) {
+  const items = navForRole(role, department, whPerms);
   return NAV_GROUPS
     .map(g => ({ ...g, items: items.filter(i => i.group === g.key) }))
     .filter(g => g.items.length > 0);

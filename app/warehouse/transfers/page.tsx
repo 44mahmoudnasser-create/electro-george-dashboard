@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { loadAvailableBalances, loadStorageLocations } from "@/lib/warehouse/loaders";
 import TransfersClient, { type WhTransfer } from "./TransfersClient";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function WarehouseTransfersPage() {
   const { user, role } = await getUserRole();
   if (!user) redirect("/login");
-  if (!whCan(role, WH_PERMISSION.viewInventory)) redirect("/dashboard");
+  const perms = await loadWhPerms(role);
+  if (!perms.has(WH_PERMISSION.viewInventory)) redirect("/dashboard");
 
   const supabase = createSupabaseServerClient();
   const [balances, locations, { data: docs }] = await Promise.all([
@@ -38,7 +40,7 @@ export default async function WarehouseTransfersPage() {
   return (
     <AppShell role={role}>
       <TransfersClient balances={balances} locations={locations} transfers={transfers}
-        canTransfer={whCan(role, WH_PERMISSION.transfer)} />
+        canTransfer={perms.has(WH_PERMISSION.transfer)} />
     </AppShell>
   );
 }

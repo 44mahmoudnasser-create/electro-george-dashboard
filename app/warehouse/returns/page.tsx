@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { loadItemOptions, loadStorageLocations } from "@/lib/warehouse/loaders";
 import ReturnsClient, { type WhReturn } from "./ReturnsClient";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function WarehouseReturnsPage() {
   const { user, role, department } = await getUserRole();
   if (!user) redirect("/login");
-  if (!whCan(role, WH_PERMISSION.viewInventory) && !whCan(role, WH_PERMISSION.returnCreate)) redirect("/dashboard");
+  const perms = await loadWhPerms(role);
+  if (!perms.has(WH_PERMISSION.viewInventory) && !perms.has(WH_PERMISSION.returnCreate)) redirect("/dashboard");
 
   const supabase = createSupabaseServerClient();
   const [items, locations, { data: docs }, { data: deptRows }] = await Promise.all([
@@ -53,8 +55,8 @@ export default async function WarehouseReturnsPage() {
         departments={departments}
         myDepartment={department ?? ""}
         isManager={role === "manager"}
-        canCreate={whCan(role, WH_PERMISSION.returnCreate)}
-        canVerify={whCan(role, WH_PERMISSION.returnVerify)}
+        canCreate={perms.has(WH_PERMISSION.returnCreate)}
+        canVerify={perms.has(WH_PERMISSION.returnVerify)}
       />
     </AppShell>
   );

@@ -1,6 +1,6 @@
-// صلاحيات المخزن على مستوى الواجهة.
-// لازم تطابق جدول wh_role_permissions في supabase/040_warehouse_foundation.sql.
-// الداتابيز هي الحماية الفعلية؛ دي عشان الواجهة تخفي اللي مش مسموح.
+// أسماء صلاحيات المخزن ووصفها (للكود والشاشة).
+// الصلاحيات نفسها بتتخزن وبتتعدل في جدول wh_role_permissions من صفحة الصلاحيات،
+// والكود بيقراها من الداتابيز (lib/warehouse/perms.server.ts). مفيش قايمة ثابتة هنا.
 
 export const WH_PERMISSION = {
   viewInventory: "view_inventory",
@@ -16,8 +16,8 @@ export const WH_PERMISSION = {
   managePermissions: "manage_permissions",
 } as const;
 
-// الأدوار اللي ممكن تتعدل صلاحياتها من الشاشة
-export const WH_ROLES = ["manager", "warehouse", "admin", "secretary"] as const;
+// الأدوار اللي ممكن تتعدل صلاحياتها من الشاشة (الأدوار اللي المستخدمين بيتسجلوا بيها)
+export const WH_ROLES = ["manager", "dcmanger", "dcspv", "warehouse", "matplaning", "matspv", "purchase", "admin", "secretary"] as const;
 
 // وصف كل صلاحية بالعربي (للشاشة)
 export const WH_PERMISSION_LABELS: Record<string, { label: string; description: string }> = {
@@ -33,23 +33,3 @@ export const WH_PERMISSION_LABELS: Record<string, { label: string; description: 
   view_prices: { label: "عرض الأسعار", description: "يشوف سعر الوحدة بعد كتابة الباسورد" },
   manage_permissions: { label: "إدارة الصلاحيات", description: "يغيّر صلاحيات المخزن لكل دور" },
 };
-
-// لازم تطابق wh_role_permissions في migrations 040 و 041
-const MATRIX: Record<string, string[]> = {
-  admin: [WH_PERMISSION.viewInventory, WH_PERMISSION.requestCreate, WH_PERMISSION.returnCreate],
-  manager: [
-    WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster, WH_PERMISSION.receive,
-    WH_PERMISSION.requestCreate, WH_PERMISSION.requestReview, WH_PERMISSION.issue,
-    WH_PERMISSION.transfer, WH_PERMISSION.returnCreate, WH_PERMISSION.returnVerify,
-    WH_PERMISSION.viewPrices, WH_PERMISSION.managePermissions,
-  ],
-  warehouse: [
-    WH_PERMISSION.viewInventory, WH_PERMISSION.manageMaster, WH_PERMISSION.receive,
-    WH_PERMISSION.requestReview, WH_PERMISSION.issue, WH_PERMISSION.transfer, WH_PERMISSION.returnVerify,
-    WH_PERMISSION.viewPrices,
-  ],
-  secretary: [WH_PERMISSION.requestCreate, WH_PERMISSION.returnCreate],
-};
-
-export const whCan = (role: string | null | undefined, permission: string) =>
-  (MATRIX[role ?? ""] ?? []).includes(permission);

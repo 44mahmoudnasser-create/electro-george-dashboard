@@ -99,7 +99,7 @@ export default function PurchasesClient({
   // ---------- الصلاحيات ----------
   const isManager = role === "manager";
   // قسم الشراء: يسجل التوريد بس
-  const isPurchaseDept = PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase());
+  const isPurchaseDept = role === "purchase" || PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase());
   // التوريد (كامل أو جزئي): المدير وقسم الشراء بس
   const canReceive = isManager || isPurchaseDept;
   // أي تعديل على أمر أو بند (إضافة / تعديل / حذف / صور): المدير بس

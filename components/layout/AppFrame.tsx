@@ -37,12 +37,15 @@ export default function AppFrame({
         .select("role, full_name, email, department")
         .eq("id", authUser.id)
         .maybeSingle();
+      const role = data?.role ?? metaRole ?? "admin";
+      const { data: perms } = await supabase.from("wh_role_permissions").select("permission").eq("role", role);
       setUser({
         id: authUser.id,
         name: data?.full_name ?? (authUser.user_metadata?.full_name as string | undefined) ?? null,
         email: data?.email ?? authUser.email ?? null,
-        role: data?.role ?? metaRole ?? "admin",
+        role,
         department: data?.department ?? null,
+        whPerms: (perms ?? []).map(p => p.permission as string),
       });
     };
 

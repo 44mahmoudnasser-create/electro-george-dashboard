@@ -6,6 +6,7 @@ export type ShellUserData = {
   email: string | null;
   role: string;
   department: string | null;
+  whPerms: string[];
 };
 
 // بيانات المستخدم اللي بتظهر في القائمة الجانبية (بتتجاب مرة واحدة في app/layout.tsx).
@@ -21,12 +22,15 @@ export async function getShellUser(): Promise<ShellUserData | null> {
       .eq("id", user.id)
       .maybeSingle();
     const metaRole = user.user_metadata?.role as string | undefined;
+    const role = data?.role ?? metaRole ?? "admin";
+    const { data: perms } = await supabase.from("wh_role_permissions").select("permission").eq("role", role);
     return {
       id: user.id,
       name: data?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? null,
       email: data?.email ?? user.email ?? null,
-      role: data?.role ?? metaRole ?? "admin",
+      role,
       department: data?.department ?? null,
+      whPerms: (perms ?? []).map(p => p.permission as string),
     };
   } catch {
     return null;

@@ -2,14 +2,16 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import ItemsClient, { type WhItem, type WhList } from "./ItemsClient";
 export const dynamic = "force-dynamic";
 
 export default async function WarehouseItemsPage() {
   const { user, role } = await getUserRole();
   if (!user) redirect("/login");
-  if (!whCan(role, WH_PERMISSION.viewInventory)) redirect("/dashboard");
+  const perms = await loadWhPerms(role);
+  if (!perms.has(WH_PERMISSION.viewInventory)) redirect("/dashboard");
 
   // السعر مش بيتقرا هنا خالص (العمود مقفول)، وبيتطلب بالباسورد من زرار "عرض السعر"
   const supabase = createSupabaseServerClient();
@@ -29,8 +31,8 @@ export default async function WarehouseItemsPage() {
         initialItems={(items ?? []).map((it: any) => ({ ...it, category: norm(it.category), manufacturing: norm(it.manufacturing) })) as WhItem[]}
         categories={(categories ?? []) as WhList[]}
         manufacturing={(manufacturing ?? []) as WhList[]}
-        canManage={whCan(role, WH_PERMISSION.manageMaster)}
-        canViewPrices={whCan(role, WH_PERMISSION.viewPrices)}
+        canManage={perms.has(WH_PERMISSION.manageMaster)}
+        canViewPrices={perms.has(WH_PERMISSION.viewPrices)}
       />
     </AppShell>
   );

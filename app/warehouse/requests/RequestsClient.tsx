@@ -245,7 +245,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
           <Field label="ملاحظات">
             <input value={notes} onChange={e => setNotes(e.target.value)} className="eg-input" />
           </Field>
-          <LinesEditor items={items} rows={rows} onChange={setRows} />
+          <LinesEditor items={items} rows={rows} onChange={setRows} showBatchSerial={false} />
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}

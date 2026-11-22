@@ -19,6 +19,7 @@ export type CurrentUser = {
   email: string | null;
   role: string;
   department: string | null;
+  whPerms?: string[];
 };
 
 export function BrandMark({ className }: { className?: string }) {
@@ -57,7 +58,7 @@ export default function Sidebar({
   const router = useRouter();
   const toast = useToast();
   const role = user?.role ?? "secretary";
-  const groups = navGroupsForRole(role, user?.department);
+  const groups = navGroupsForRole(role, user?.department, user?.whPerms ?? []);
   const asideRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [pwOpen, setPwOpen] = useState(false);

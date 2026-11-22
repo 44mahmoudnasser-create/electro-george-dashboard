@@ -2,14 +2,16 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { whCan, WH_PERMISSION, WH_ROLES } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION, WH_ROLES } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import PermissionsClient from "./PermissionsClient";
 export const dynamic = "force-dynamic";
 
 export default async function WarehousePermissionsPage() {
   const { user, role } = await getUserRole();
   if (!user) redirect("/login");
-  if (!whCan(role, WH_PERMISSION.managePermissions)) redirect("/warehouse");
+  const perms = await loadWhPerms(role);
+  if (!perms.has(WH_PERMISSION.managePermissions)) redirect("/warehouse");
 
   const supabase = createSupabaseServerClient();
   const { data } = await supabase.from("wh_role_permissions").select("role, permission");

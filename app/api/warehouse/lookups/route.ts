@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/warehouse/api-auth";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 
 // إضافة فئة أو جهة تصنيع من الواجهة
 export async function POST(req: Request) {
   const me = await currentUser();
   if (!me) return NextResponse.json({ error: "مش مسجل دخول" }, { status: 401 });
-  if (!whCan(me.role, WH_PERMISSION.manageMaster)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
+  if (!(await loadWhPerms(me.role)).has(WH_PERMISSION.manageMaster)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
 
   const { kind, name } = (await req.json()) as { kind: "category" | "manufacturing"; name: string };
   const clean = (name ?? "").trim();

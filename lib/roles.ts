@@ -5,6 +5,11 @@ export const ROLE_LABEL: Record<string, string> = {
   manager: "مدير المصنع",
   secretary: "سكرتارية",
   warehouse: "أمين المخزن",
+  dcmanger: "مدير مركز التوزيع",
+  dcspv: "مشرف مركز التوزيع",
+  matplaning: "تخطيط المواد",
+  matspv: "مشرف المواد",
+  purchase: "المشتريات",
 };
 
 export const DEPT_LABEL: Record<string, string> = {

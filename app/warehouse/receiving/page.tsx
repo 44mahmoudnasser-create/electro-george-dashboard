@@ -2,7 +2,8 @@ import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { loadItemOptions, loadStorageLocations } from "@/lib/warehouse/loaders";
 import ReceivingClient from "./ReceivingClient";
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function WarehouseReceivingPage() {
   const { user, role } = await getUserRole();
   if (!user) redirect("/login");
-  if (!whCan(role, WH_PERMISSION.viewInventory)) redirect("/dashboard");
+  const perms = await loadWhPerms(role);
+  if (!perms.has(WH_PERMISSION.viewInventory)) redirect("/dashboard");
 
   const supabase = createSupabaseServerClient();
   const [items, locations, { data: docs }] = await Promise.all([
@@ -36,7 +38,7 @@ export default async function WarehouseReceivingPage() {
   return (
     <AppShell role={role}>
       <ReceivingClient items={items} locations={locations} receipts={receipts}
-        canReceive={whCan(role, WH_PERMISSION.receive)} />
+        canReceive={perms.has(WH_PERMISSION.receive)} />
     </AppShell>
   );
 }

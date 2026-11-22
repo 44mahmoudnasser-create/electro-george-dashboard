@@ -1,4 +1,4 @@
-export type Role = "admin" | "secretary" | "manager" | "warehouse";
+export type Role = "admin" | "secretary" | "manager" | "warehouse" | "dcmanger" | "dcspv" | "matplaning" | "matspv" | "purchase";
 
 export interface AppUser {
   id: string; email: string; role: Role; full_name?: string; department?: string | null;

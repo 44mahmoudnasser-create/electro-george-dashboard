@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/warehouse/api-auth";
-import { whCan, WH_PERMISSION, WH_ROLES, WH_PERMISSION_LABELS } from "@/lib/warehouse/permissions";
+import { WH_PERMISSION, WH_ROLES, WH_PERMISSION_LABELS } from "@/lib/warehouse/permissions";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
 
 // منح أو سحب صلاحية لدور. المدير بس (صلاحية manage_permissions)
 export async function POST(req: Request) {
   const me = await currentUser();
   if (!me) return NextResponse.json({ error: "مش مسجل دخول" }, { status: 401 });
-  if (!whCan(me.role, WH_PERMISSION.managePermissions)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
+  if (!(await loadWhPerms(me.role)).has(WH_PERMISSION.managePermissions)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
 
   const { role, permission, granted } = (await req.json()) as { role: string; permission: string; granted: boolean };
   if (!(WH_ROLES as readonly string[]).includes(role)) return NextResponse.json({ error: "الدور غلط" }, { status: 400 });
