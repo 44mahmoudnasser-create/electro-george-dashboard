@@ -27,15 +27,17 @@ export async function loadStorageLocations(sb: Sb): Promise<WhLocOpt[]> {
 export type WhBalanceOpt = {
   id: number; item_id: number; location_id: number; batch_no: string; serial_no: string;
   qty_available: number; location: { code: string } | null;
+  item: { code: string; name: string; unit: string } | null;
 };
 export async function loadAvailableBalances(sb: Sb): Promise<WhBalanceOpt[]> {
   const { data } = await sb.from("wh_inventory")
-    .select("id, item_id, location_id, batch_no, serial_no, qty_available, location:wh_locations(code)")
+    .select("id, item_id, location_id, batch_no, serial_no, qty_available, location:wh_locations(code), item:wh_items(code, name, unit)")
     .gt("qty_available", 0)
     .order("id");
   return (data ?? []).map((b: any) => ({
     ...b,
     qty_available: Number(b.qty_available),
     location: Array.isArray(b.location) ? b.location[0] : b.location,
+    item: Array.isArray(b.item) ? b.item[0] : b.item,
   })) as WhBalanceOpt[];
 }
