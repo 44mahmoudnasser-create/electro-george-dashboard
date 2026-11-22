@@ -4,6 +4,7 @@ export const ROLE_LABEL: Record<string, string> = {
   admin: "مدير النظام",
   manager: "مدير المصنع",
   secretary: "سكرتارية",
+  warehouse: "أمين المخزن",
 };
 
 export const DEPT_LABEL: Record<string, string> = {

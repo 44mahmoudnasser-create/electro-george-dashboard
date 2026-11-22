@@ -12,6 +12,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/login");
   // قسم الشراء مالوش داشبورد، بيدخل على طلبات الشراء على طول
   if (["purchase", "supmanager"].includes((department ?? "").toLowerCase())) redirect("/purchases");
+  if (role === "warehouse") redirect("/warehouse");
 
   const isManager = role === "manager";
   const today = new Date().toISOString().split("T")[0];

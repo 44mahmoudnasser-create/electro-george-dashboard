@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, ClipboardList, FolderOpen, AlertTriangle,
   ShoppingCart, CalendarCheck, BarChart3, Scissors, Paintbrush,
-  Hammer, History, Cog, type LucideIcon,
+  Hammer, History, Cog, Warehouse, MapPin, Boxes, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -15,13 +15,14 @@ export type NavItem = {
   secretaryVisible?: boolean;
 };
 
-export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "system";
+export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "system";
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "overview", label: "نظرة عامة" },
   { key: "production", label: "الإنتاج" },
   { key: "people", label: "العمالة" },
   { key: "inventory", label: "المخزن والمستندات" },
+  { key: "warehouse", label: "المخزن الداخلي" },
   { key: "system", label: "النظام" },
 ];
 
@@ -40,6 +41,10 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/purchases",     label: "طلبات الشراء",      short: "مشتريات",  icon: ShoppingCart,    group: "inventory", secretaryVisible: true },
   { href: "/files",         label: "الملفات",           short: "الملفات",  icon: FolderOpen,      group: "inventory" },
   { href: "/activity-log",  label: "سجل النشاط",        short: "السجل",    icon: History,         group: "system" },
+  { href: "/warehouse",          label: "لوحة المخزن",   short: "المخزن",   icon: Warehouse, group: "warehouse" },
+  { href: "/warehouse/locations", label: "مواقع المخزن",  short: "المواقع",  icon: MapPin,    group: "warehouse" },
+  { href: "/warehouse/items",    label: "أصناف المخزن",  short: "الأصناف",  icon: Boxes,     group: "warehouse" },
+  { href: "/warehouse/inventory",label: "أرصدة المخزن",  short: "الأرصدة",  icon: Boxes,     group: "warehouse" },
 ];
 
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
@@ -47,6 +52,8 @@ export const PURCHASE_TEAM_DEPTS = ["purchase", "supmanager"];
 
 export function navForRole(role: string | null | undefined, department?: string | null): NavItem[] {
   if (PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase())) return NAV_ITEMS.filter(n => n.href === "/purchases");
+  // أمين المخزن يشوف قسم المخزن بس
+  if (role === "warehouse") return NAV_ITEMS.filter(n => n.group === "warehouse");
   if (role === "secretary") return NAV_ITEMS.filter(n => n.secretaryVisible);
   return NAV_ITEMS;
 }
