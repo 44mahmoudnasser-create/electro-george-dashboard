@@ -174,7 +174,10 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
                       <td className="font-mono text-xs">{r.wo_number ?? "—"}</td>
                       <td className="text-xs">
                         {r.lines.map(l => (
-                          <div key={l.id}>{l.item?.code} — {l.item?.name} — {l.qty_requested} {l.item?.unit}</div>
+                          <div key={l.id} className="whitespace-nowrap">
+                            {l.item?.name ?? "—"} — {l.qty_requested} {l.item?.unit}
+                            <span className="font-mono text-subtext"> ({l.item?.code})</span>
+                          </div>
                         ))}
                       </td>
                       <td>
