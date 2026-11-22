@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { WorkOrder } from "@/types";
 import { today, cn } from "@/lib/utils";
@@ -581,7 +581,8 @@ export default function PurchasesClient({
                           {order.purchase_items.map(item => {
                             const late = !!item.expected_supply_date && item.expected_supply_date < todayStr && isOpenItem(item.status);
                             return (
-                              <tr key={item.id}>
+                              <Fragment key={item.id}>
+                              <tr>
                                 {canReceive && (
                                   <td>
                                     {isOpenItem(item.status) && (
@@ -643,6 +644,52 @@ export default function PurchasesClient({
                                   </td>
                                 )}
                               </tr>
+                              {item.received_qty > 0 && item.received_qty < item.quantity && (
+                                <>
+                                  <tr className="bg-card2/30">
+                                    {canReceive && <td />}
+                                    <td className="ps-8 text-xs text-subtext">↳ تم التوريد</td>
+                                    <td className="tabular-nums text-xs">{item.received_qty}</td>
+                                    <td />
+                                    <td />
+                                    <td />
+                                    <td className="tabular-nums text-xs text-subtext">{item.supply_date ?? "—"}</td>
+                                    <td><Badge label="تم التوريد" /></td>
+                                    {showActions && <td />}
+                                  </tr>
+                                  <tr className="bg-card2/30">
+                                    {canReceive && <td />}
+                                    <td className="ps-8 text-xs text-subtext">↳ المتبقي</td>
+                                    <td className="tabular-nums text-xs font-semibold">{item.quantity - item.received_qty}</td>
+                                    <td />
+                                    <td />
+                                    <td className={cn("tabular-nums text-xs", late ? "font-semibold text-danger" : "text-subtext")}>
+                                      {item.expected_supply_date ?? "—"}
+                                    </td>
+                                    <td />
+                                    <td><Badge label="مفتوح" /></td>
+                                    {showActions && (
+                                      <td>
+                                        <div className="flex items-center justify-end gap-0.5">
+                                          {canReceive && (
+                                            <button type="button" onClick={() => openExpected(order.id, item)}
+                                              className="eg-icon-btn" aria-label="التاريخ المتوقع للمتبقي">
+                                              <CalendarDays className="size-3.5" />
+                                            </button>
+                                          )}
+                                          {canReceive && (
+                                            <button type="button" onClick={() => openReceive(order.id, [item])}
+                                              className="eg-icon-btn" aria-label="تسجيل توريد المتبقي">
+                                              <PackageCheck className="size-3.5" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </td>
+                                    )}
+                                  </tr>
+                                </>
+                              )}
+                              </Fragment>
                             );
                           })}
                         </tbody>
