@@ -18,9 +18,9 @@ const GROUPS: { title: string; keys: string[] }[] = [
   { title: "الأسعار والإدارة", keys: ["view_prices", "manage_permissions"] },
 ];
 
-// لون مميز لكل دور (بيظهر في شريط أعلى العمود بس)
+// لون مميز لكل دور (شريط رفيع فوق العمود)
 const PALETTE = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#06b6d4", "#f43f5e", "#84cc16", "#a855f7", "#64748b"];
-const SHOWN_AVATARS = 3;
+const SHOWN_AVATARS = 2;
 
 type Change = { role: string; perm: string; granted: boolean };
 
@@ -119,141 +119,142 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
       />
       <PageBody>
         {/* شريط الأدوات: بحث + نسخ صلاحيات بين الأدوار */}
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative w-full max-w-xs">
-            <Search aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <div className="relative w-full max-w-[14rem]">
+            <Search aria-hidden className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder="ابحث عن صلاحية"
-              aria-label="ابحث عن صلاحية" className="eg-input h-9 pr-9" />
+              aria-label="ابحث عن صلاحية" className="eg-input h-8 pr-8 text-xs" />
           </div>
-          <div className="ms-auto flex flex-wrap items-center gap-2 text-sm">
-            <Copy aria-hidden className="size-4 text-subtext" />
+          <div className="ms-auto flex flex-wrap items-center gap-1.5 text-xs">
+            <Copy aria-hidden className="size-3.5 text-subtext" />
             <span className="text-subtext">نسخ من</span>
-            <select value={copyFrom} onChange={e => setCopyFrom(e.target.value)} aria-label="الدور المصدر" className="eg-select h-9 w-auto">
+            <select value={copyFrom} onChange={e => setCopyFrom(e.target.value)} aria-label="الدور المصدر" className="eg-select h-8 w-auto py-0 text-xs">
               {roles.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
             </select>
             <span className="text-subtext">إلى</span>
-            <select value={copyTo} onChange={e => setCopyTo(e.target.value)} aria-label="الدور الهدف" className="eg-select h-9 w-auto">
+            <select value={copyTo} onChange={e => setCopyTo(e.target.value)} aria-label="الدور الهدف" className="eg-select h-8 w-auto py-0 text-xs">
               {roles.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}
             </select>
-            <button type="button" onClick={copyPermissions} disabled={busy} className="eg-btn-ghost eg-btn-sm h-9">نسخ الصلاحيات</button>
+            <button type="button" onClick={copyPermissions} disabled={busy} className="eg-btn-ghost eg-btn-sm h-8 text-xs">نسخ الصلاحيات</button>
           </div>
         </div>
 
         <div className="eg-card !p-0 overflow-hidden">
-          <div className="max-h-[70vh] overflow-auto">
-            <table className="w-full min-w-[900px] border-separate border-spacing-0 text-sm">
-              <thead className="sticky top-0 z-20">
-                <tr>
-                  <th className="sticky right-0 z-30 w-72 border-b border-border bg-card px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-subtext">
-                    الصلاحية
-                  </th>
-                  {roles.map(r => {
-                    const roleUsers = usersByRole.get(r) ?? [];
-                    const shown = roleUsers.slice(0, SHOWN_AVATARS);
-                    const extra = roleUsers.length - shown.length;
-                    return (
-                      <th key={r} className="w-44 min-w-[11rem] border-b border-border bg-card px-3 py-3 text-right align-top"
-                        style={{ boxShadow: `inset 0 3px 0 ${colorOf(r)}` }}>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="truncate font-semibold text-text">{roleLabel(r)}</div>
-                            <div className="font-mono text-[11px] text-muted">{r}</div>
-                          </div>
-                          <span className="shrink-0 rounded-md bg-card2 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-subtext"
-                            title="عدد الصلاحيات المفعلة">{countOf(r)}/{allPerms.length}</span>
-                        </div>
-                        <div className="mt-2 flex items-center -space-x-1.5" title={roleUsers.map(u => u.name || u.email).join("، ")}>
+          <table className="w-full table-fixed border-separate border-spacing-0 text-xs">
+            <colgroup>
+              <col className="w-[30%]" />
+              {roles.map(r => <col key={r} />)}
+            </colgroup>
+            <thead>
+              <tr>
+                <th className="border-b border-border bg-card px-3 py-2 text-right text-[11px] font-semibold text-subtext">
+                  الصلاحية
+                </th>
+                {roles.map(r => {
+                  const roleUsers = usersByRole.get(r) ?? [];
+                  const shown = roleUsers.slice(0, SHOWN_AVATARS);
+                  const extra = roleUsers.length - shown.length;
+                  return (
+                    <th key={r} className="border-b border-border bg-card px-2 py-2 text-right align-top"
+                      style={{ boxShadow: `inset 0 2px 0 ${colorOf(r)}` }}
+                      title={`${roleLabel(r)} (${r})`}>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="truncate text-[12px] font-semibold text-text">{roleLabel(r)}</span>
+                        <span className="shrink-0 rounded bg-card2 px-1 text-[10px] font-medium tabular-nums text-subtext"
+                          title="عدد الصلاحيات المفعلة">{countOf(r)}/{allPerms.length}</span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-1">
+                        <div className="flex items-center -space-x-1" title={roleUsers.map(u => u.name || u.email).join("، ")}>
                           {shown.map(u => (
                             <span key={u.id} title={`${u.name || u.email}${u.department ? " — " + deptLabel(u.department) : ""}`}
-                              className="grid size-6 place-items-center rounded-full bg-accent/15 text-[10px] font-semibold text-accent ring-2 ring-card">
+                              className="grid size-4 place-items-center rounded-full bg-accent/15 text-[8px] font-semibold text-accent ring-1 ring-card">
                               {initials(u.name, u.email)}
                             </span>
                           ))}
                           {extra > 0 && (
-                            <span className="grid size-6 place-items-center rounded-full bg-card2 text-[10px] font-semibold text-subtext ring-2 ring-card">+{extra}</span>
+                            <span className="grid size-4 place-items-center rounded-full bg-card2 text-[8px] font-semibold text-subtext ring-1 ring-card">+{extra}</span>
                           )}
-                          {roleUsers.length === 0 && <span className="text-[11px] text-muted">مفيش مستخدمين</span>}
+                          {roleUsers.length === 0 && <span className="text-[10px] text-muted">—</span>}
                         </div>
-                        <div className="mt-2 flex gap-2 text-[11px]">
+                        <div className="flex items-center gap-1 text-[10px]">
                           <button type="button" onClick={() => setAllFor(r, true)} disabled={busy}
-                            className="text-accent hover:underline disabled:opacity-50">تفعيل الكل</button>
+                            className="text-accent hover:underline disabled:opacity-50">الكل</button>
                           <span className="text-muted">·</span>
                           <button type="button" onClick={() => setAllFor(r, false)} disabled={busy}
-                            className="text-subtext hover:text-text hover:underline disabled:opacity-50">تعطيل الكل</button>
+                            className="text-subtext hover:text-text hover:underline disabled:opacity-50">ولا واحد</button>
                         </div>
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleGroups.map(group => {
-                  const isOpen = !collapsed[group.title];
-                  return (
-                    <GroupRows key={group.title}>
-                      <tr>
-                        <td colSpan={roles.length + 1} className="sticky right-0 border-b border-border/60 bg-card2/60 px-4 py-2">
-                          <button type="button" aria-expanded={isOpen}
-                            onClick={() => setCollapsed(prev => ({ ...prev, [group.title]: isOpen }))}
-                            className="flex items-center gap-2 text-xs font-semibold text-subtext hover:text-text">
-                            <ChevronDown className={cn("size-4 transition-transform duration-200", !isOpen && "-rotate-90")} />
-                            {group.title}
-                            <span className="font-normal text-muted">({group.keys.length})</span>
-                          </button>
-                        </td>
-                      </tr>
-                      {isOpen && group.keys.map((perm, idx) => {
-                        const info = WH_PERMISSION_LABELS[perm];
-                        if (!info) return null;
-                        return (
-                          <tr key={perm} className={cn("group transition-colors hover:bg-accent/[0.04]", idx % 2 === 1 && "bg-card2/25")}>
-                            <td className={cn("sticky right-0 z-10 border-b border-border/40 px-4 py-2.5 align-middle",
-                              idx % 2 === 1 ? "bg-card2" : "bg-card")}>
-                              <div className="font-medium text-text">{info.label}</div>
-                              <div className="text-xs text-subtext">{info.description}</div>
-                            </td>
-                            {roles.map(r => {
-                              const on = has(r, perm);
-                              const locked = isLocked(r, perm) && on;
-                              return (
-                                <td key={r} className="border-b border-border/40 px-3 py-2.5 text-center align-middle">
-                                  <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={on}
-                                    aria-label={`${info.label} — ${roleLabel(r)}`}
-                                    disabled={busy || locked}
-                                    title={locked ? "مش هينفع تسحب الصلاحية دي من دورك انت" : on ? "مفعّلة — اضغط للتعطيل" : "معطّلة — اضغط للتفعيل"}
-                                    onClick={() => toggle(r, perm)}
-                                    className={cn(
-                                      "relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50",
-                                      on ? "bg-accent-solid" : "bg-border hover:bg-muted/60",
-                                    )}
-                                  >
-                                    <span className={cn(
-                                      "inline-block size-4 transform rounded-full bg-white shadow transition-transform duration-200",
-                                      on ? "translate-x-[1.1rem]" : "translate-x-0.5",
-                                    )} />
-                                  </button>
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-                    </GroupRows>
+                      </div>
+                    </th>
                   );
                 })}
-                {visibleGroups.length === 0 && (
-                  <tr>
-                    <td colSpan={roles.length + 1} className="px-4 py-10 text-center text-sm text-subtext">مفيش صلاحيات بالبحث ده</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleGroups.map(group => {
+                const isOpen = !collapsed[group.title];
+                return (
+                  <GroupRows key={group.title}>
+                    <tr>
+                      <td colSpan={roles.length + 1} className="border-b border-border/60 bg-card2/60 px-3 py-1">
+                        <button type="button" aria-expanded={isOpen}
+                          onClick={() => setCollapsed(prev => ({ ...prev, [group.title]: isOpen }))}
+                          className="flex items-center gap-1.5 text-[11px] font-semibold text-subtext hover:text-text">
+                          <ChevronDown className={cn("size-3.5 transition-transform duration-200", !isOpen && "-rotate-90")} />
+                          {group.title}
+                          <span className="font-normal text-muted">({group.keys.length})</span>
+                        </button>
+                      </td>
+                    </tr>
+                    {isOpen && group.keys.map(perm => {
+                      const info = WH_PERMISSION_LABELS[perm];
+                      if (!info) return null;
+                      return (
+                        <tr key={perm} className="transition-colors hover:bg-accent/[0.04]">
+                          <td className="border-b border-border/40 px-3 py-1.5 align-middle" title={info.description}>
+                            <div className="truncate font-medium text-text">{info.label}</div>
+                            <div className="truncate text-[10px] text-subtext">{info.description}</div>
+                          </td>
+                          {roles.map(r => {
+                            const on = has(r, perm);
+                            const locked = isLocked(r, perm) && on;
+                            return (
+                              <td key={r} className="border-b border-border/40 px-2 py-1.5 text-center align-middle">
+                                <button
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={on}
+                                  aria-label={`${info.label} — ${roleLabel(r)}`}
+                                  disabled={busy || locked}
+                                  title={locked ? "مش هينفع تسحب الصلاحية دي من دورك انت" : on ? "مفعّلة — اضغط للتعطيل" : "معطّلة — اضغط للتفعيل"}
+                                  onClick={() => toggle(r, perm)}
+                                  className={cn(
+                                    "relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50",
+                                    on ? "bg-accent-solid" : "bg-border hover:bg-muted/60",
+                                  )}
+                                >
+                                  <span className={cn(
+                                    "inline-block size-3 transform rounded-full bg-white shadow transition-transform duration-200",
+                                    on ? "translate-x-[0.9rem]" : "translate-x-0.5",
+                                  )} />
+                                </button>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </GroupRows>
+                );
+              })}
+              {visibleGroups.length === 0 && (
+                <tr>
+                  <td colSpan={roles.length + 1} className="px-3 py-6 text-center text-xs text-subtext">مفيش صلاحيات بالبحث ده</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-        <p className="mt-3 text-xs text-subtext">
+        <p className="mt-2 text-[11px] text-subtext">
           ده بيتحكم في صلاحيات المخزن بس. صلاحيات باقي الأقسام (الطلبات والأوامر والحضور) لسه متظبطة من السيستم نفسه.
         </p>
       </PageBody>
