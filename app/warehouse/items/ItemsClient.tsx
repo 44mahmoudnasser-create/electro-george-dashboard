@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
 import Modal from "@/components/ui/Modal";
 import Field, { FormError } from "@/components/ui/Field";
 import Badge from "@/components/ui/Badge";
@@ -8,95 +8,135 @@ import EmptyState from "@/components/ui/EmptyState";
 import Spinner from "@/components/ui/Spinner";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import { useToast } from "@/components/ui/Toast";
-import { Boxes, Plus, Save, Pencil, Search } from "lucide-react";
+import { Boxes, Plus, Save, Pencil, Search, Eye, Lock, Plus as PlusIcon } from "lucide-react";
 
+export type WhList = { id: number; name: string };
 export type WhItem = {
-  id: number;
-  code: string;
-  name: string;
-  unit: string;
-  category: string | null;
-  min_qty: number;
-  track_batch: boolean;
-  track_serial: boolean;
-  status: "ACTIVE" | "INACTIVE";
+  id: number; code: string; name: string; name_en: string | null; part_no: string | null;
+  unit: string; min_qty: number; track_batch: boolean; track_serial: boolean;
+  status: "ACTIVE" | "INACTIVE"; category_id: number | null; manufacturing_id: number | null;
+  category: { name: string } | null; manufacturing: { name: string } | null;
 };
 
-// وحدات القياس الأساسية — هتتوسع مع استيراد قايمة الأصناف
 const UNITS = ["عدد", "كيلو", "متر", "لتر", "علبة", "لفة", "متر مربع"];
-const CODE_RE = /^[A-Z0-9][A-Z0-9-_.]{1,29}$/;
 
 type Form = {
-  id: number | null; code: string; name: string; unit: string; category: string;
-  min_qty: string; track_batch: boolean; track_serial: boolean; status: WhItem["status"];
+  id: number | null; code: string; name: string; name_en: string; part_no: string; unit: string;
+  category_id: string; manufacturing_id: string; min_qty: string; track_batch: boolean; track_serial: boolean;
+  status: WhItem["status"]; unit_price: string;
 };
 const emptyForm = (): Form => ({
-  id: null, code: "", name: "", unit: "عدد", category: "", min_qty: "0",
-  track_batch: false, track_serial: false, status: "ACTIVE",
+  id: null, code: "", name: "", name_en: "", part_no: "", unit: "عدد", category_id: "", manufacturing_id: "",
+  min_qty: "0", track_batch: false, track_serial: false, status: "ACTIVE", unit_price: "",
 });
 
-export default function ItemsClient({ initialItems, canManage }: { initialItems: WhItem[]; canManage: boolean }) {
+export default function ItemsClient({ initialItems, categories, manufacturing, canManage, canViewPrices }: {
+  initialItems: WhItem[]; categories: WhList[]; manufacturing: WhList[]; canManage: boolean; canViewPrices: boolean;
+}) {
   const toast = useToast();
-  const [items, setItems] = useState<WhItem[]>(initialItems);
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>(emptyForm());
+  const [cats, setCats] = useState<WhList[]>(categories);
+  const [mans, setMans] = useState<WhList[]>(manufacturing);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  // إضافة فئة / تصنيع جديد من الشاشة
+  const [addingKind, setAddingKind] = useState<"category" | "manufacturing" | null>(null);
+  const [newListName, setNewListName] = useState("");
+
+  // عرض السعر بالباسورد
+  const [priceFor, setPriceFor] = useState<WhItem | null>(null);
+  const [priceStep, setPriceStep] = useState<"password" | "shown">("password");
+  const [pwd, setPwd] = useState("");
+  const [priceValue, setPriceValue] = useState("");
+  const [priceErr, setPriceErr] = useState("");
+  const [priceBusy, setPriceBusy] = useState(false);
+
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
-    if (!s) return items;
-    return items.filter(it => it.code.toLowerCase().includes(s) || it.name.toLowerCase().includes(s));
-  }, [items, q]);
+    if (!s) return initialItems;
+    return initialItems.filter(it =>
+      it.code.toLowerCase().includes(s) || it.name.toLowerCase().includes(s) ||
+      (it.name_en ?? "").toLowerCase().includes(s) || (it.part_no ?? "").toLowerCase().includes(s));
+  }, [initialItems, q]);
 
   const openNew = () => { setForm(emptyForm()); setError(""); setOpen(true); };
   const openEdit = (it: WhItem) => {
     setForm({
-      id: it.id, code: it.code, name: it.name, unit: it.unit, category: it.category ?? "",
-      min_qty: String(it.min_qty), track_batch: it.track_batch, track_serial: it.track_serial, status: it.status,
+      id: it.id, code: it.code, name: it.name, name_en: it.name_en ?? "", part_no: it.part_no ?? "",
+      unit: it.unit, category_id: it.category_id ? String(it.category_id) : "",
+      manufacturing_id: it.manufacturing_id ? String(it.manufacturing_id) : "",
+      min_qty: String(it.min_qty), track_batch: it.track_batch, track_serial: it.track_serial,
+      status: it.status, unit_price: "",
     });
     setError(""); setOpen(true);
   };
 
-  const validate = (): string => {
-    const code = form.code.trim().toUpperCase();
-    if (!CODE_RE.test(code)) return "الكود لازم يكون حروف إنجليزية وأرقام (من 2 لـ 30 حرف، من غير مسافات)";
-    if (items.some(it => it.code === code && it.id !== form.id)) return "الكود ده مستخدم قبل كده";
-    if (!form.name.trim()) return "اسم الصنف مطلوب";
-    if (!UNITS.includes(form.unit)) return "اختار وحدة القياس";
-    if (!(Number(form.min_qty) >= 0)) return "الحد الأدنى لازم يكون صفر أو أكبر";
-    return "";
+  const addList = async () => {
+    if (!addingKind || !newListName.trim()) return;
+    const res = await fetch("/api/warehouse/lookups", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: addingKind, name: newListName }),
+    });
+    const json = await res.json();
+    if (!res.ok) { toast.error(json.error ?? "تعذّر الإضافة"); return; }
+    if (addingKind === "category") {
+      setCats(prev => [...prev, json.item].sort((a, b) => a.name.localeCompare(b.name)));
+      setForm(f => ({ ...f, category_id: String(json.item.id) }));
+    } else {
+      setMans(prev => [...prev, json.item].sort((a, b) => a.name.localeCompare(b.name)));
+      setForm(f => ({ ...f, manufacturing_id: String(json.item.id) }));
+    }
+    setAddingKind(null); setNewListName("");
   };
 
   const save = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (saving) return;
-    const msg = validate();
-    if (msg) { setError(msg); return; }
     setSaving(true); setError("");
-    const payload = {
-      code: form.code.trim().toUpperCase(),
-      name: form.name.trim(),
-      unit: form.unit,
-      category: form.category.trim() || null,
-      min_qty: Number(form.min_qty) || 0,
-      track_batch: form.track_batch,
-      track_serial: form.track_serial,
+    const body = {
+      id: form.id ?? undefined,
+      code: form.code, name: form.name, name_en: form.name_en || null, part_no: form.part_no || null,
+      unit: form.unit, min_qty: Number(form.min_qty) || 0, track_batch: form.track_batch, track_serial: form.track_serial,
       status: form.status,
+      category_id: form.category_id ? Number(form.category_id) : null,
+      manufacturing_id: form.manufacturing_id ? Number(form.manufacturing_id) : null,
+      unit_price: form.unit_price.trim() === "" ? null : form.unit_price,
     };
-    const req = form.id
-      ? supabase.from("wh_items").update(payload).eq("id", form.id).select("*").single()
-      : supabase.from("wh_items").insert(payload).select("*").single();
-    const { data, error: dbErr } = await req;
+    const res = await fetch("/api/warehouse/items", {
+      method: form.id ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json();
     setSaving(false);
-    if (dbErr) { setError(dbErr.message); return; }
-    const saved = data as WhItem;
-    setItems(prev => form.id
-      ? prev.map(it => (it.id === saved.id ? saved : it))
-      : [...prev, saved].sort((a, b) => a.code.localeCompare(b.code)));
+    if (!res.ok) { setError(json.error ?? "تعذّر الحفظ"); return; }
     setOpen(false);
     toast.success(form.id ? "تم حفظ الصنف" : "تمت إضافة الصنف");
+    router.refresh();
+  };
+
+  const openPrice = (it: WhItem) => {
+    setPriceFor(it); setPriceStep("password"); setPwd(""); setPriceValue(""); setPriceErr("");
+  };
+
+  const revealPrice = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!priceFor || priceBusy) return;
+    setPriceBusy(true); setPriceErr("");
+    const res = await fetch(`/api/warehouse/items/${priceFor.id}/price`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pwd }),
+    });
+    const json = await res.json();
+    setPriceBusy(false);
+    if (!res.ok) { setPriceErr(json.error ?? "تعذّر عرض السعر"); return; }
+    setPriceValue(String(json.price));
+    setPriceStep("shown");
+    setPwd("");
   };
 
   return (
@@ -104,7 +144,7 @@ export default function ItemsClient({ initialItems, canManage }: { initialItems:
       <PageHeader
         title="أصناف المخزن"
         icon={Boxes}
-        subtitle={<span className="tabular-nums">{items.length} صنف</span>}
+        subtitle={<span className="tabular-nums">{initialItems.length} صنف</span>}
         actions={canManage ? (
           <button type="button" onClick={openNew} className="eg-btn-primary eg-btn-sm">
             <Plus className="size-3.5" />صنف جديد
@@ -115,44 +155,53 @@ export default function ItemsClient({ initialItems, canManage }: { initialItems:
         <div className="mb-3 flex items-center gap-2">
           <div className="relative w-full max-w-xs">
             <Search aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="بحث بالكود أو الاسم"
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="بحث بالكود أو الاسم أو رقم القطعة"
               className="eg-input pr-9" />
           </div>
         </div>
 
         {filtered.length === 0 ? (
           <div className="eg-card">
-            <EmptyState icon={Boxes} message={items.length ? "مفيش نتايج" : "لسه مفيش أصناف"}
-              description={items.length ? undefined : "الأصناف هتتستورد لاحقاً، وممكن تضيف صنف يدوياً دلوقتي."} />
+            <EmptyState icon={Boxes} message={initialItems.length ? "مفيش نتايج" : "لسه مفيش أصناف"}
+              description={initialItems.length ? undefined : "ممكن تضيف صنف يدوياً دلوقتي."} />
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
-            <table className="eg-table min-w-[640px]">
+            <table className="eg-table min-w-[980px]">
               <thead>
                 <tr>
-                  <th className="w-32">الكود</th><th>الاسم</th><th className="w-28">الوحدة</th>
-                  <th className="w-28">الحد الأدنى</th><th className="w-40">تتبع</th><th className="w-24">الحالة</th>
-                  {canManage && <th className="w-16"><span className="sr-only">إجراءات</span></th>}
+                  <th className="w-28">كود البازار</th><th>الاسم العربي</th><th>الاسم الإنجليزي</th>
+                  <th className="w-28">رقم القطعة</th><th className="w-24">الوحدة</th><th className="w-32">الفئة</th>
+                  <th className="w-36">التصنيع</th><th className="w-24">الحد الأدنى</th><th className="w-24">الحالة</th>
+                  {(canManage || canViewPrices) && <th className="w-28"><span className="sr-only">إجراءات</span></th>}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(it => (
                   <tr key={it.id}>
                     <td className="font-mono text-xs">{it.code}</td>
-                    <td>{it.name}{it.category && <span className="mr-2 text-xs text-subtext">({it.category})</span>}</td>
+                    <td>{it.name}</td>
+                    <td className="text-subtext">{it.name_en ?? "—"}</td>
+                    <td className="font-mono text-xs">{it.part_no ?? "—"}</td>
                     <td>{it.unit}</td>
+                    <td className="text-subtext">{it.category?.name ?? "—"}</td>
+                    <td className="text-subtext">{it.manufacturing?.name ?? "—"}</td>
                     <td className="tabular-nums">{Number(it.min_qty)}</td>
-                    <td className="space-x-1 space-x-reverse text-xs">
-                      {it.track_batch && <Badge label="باتش" tone="neutral" dot={false} />}
-                      {it.track_serial && <Badge label="سيريال" tone="neutral" dot={false} />}
-                      {!it.track_batch && !it.track_serial && <span className="text-subtext">—</span>}
-                    </td>
                     <td><Badge label={it.status === "ACTIVE" ? "نشط" : "موقوف"} tone={it.status === "ACTIVE" ? "accent" : "neutral"} dot={false} /></td>
-                    {canManage && (
+                    {(canManage || canViewPrices) && (
                       <td>
-                        <button type="button" onClick={() => openEdit(it)} className="eg-icon-btn" aria-label={`تعديل ${it.code}`}>
-                          <Pencil className="size-3.5" />
-                        </button>
+                        <div className="flex gap-1">
+                          {canViewPrices && (
+                            <button type="button" onClick={() => openPrice(it)} className="eg-icon-btn" aria-label={`عرض سعر ${it.code}`} title="عرض السعر">
+                              <Eye className="size-3.5" />
+                            </button>
+                          )}
+                          {canManage && (
+                            <button type="button" onClick={() => openEdit(it)} className="eg-icon-btn" aria-label={`تعديل ${it.code}`}>
+                              <Pencil className="size-3.5" />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -163,24 +212,55 @@ export default function ItemsClient({ initialItems, canManage }: { initialItems:
         )}
       </PageBody>
 
+      {/* إضافة / تعديل صنف */}
       <Modal open={open} onClose={() => setOpen(false)} title={form.id ? "تعديل صنف" : "صنف جديد"}>
         <form onSubmit={save} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="الكود" required>
+            <Field label="كود البازار" required>
               <input value={form.code} onChange={e => setForm(f => ({ ...f, code: e.target.value.toUpperCase() }))}
                 className="eg-input font-mono" dir="ltr" autoFocus />
             </Field>
-            <Field label="الاسم" required>
+            <Field label="الاسم العربي" required>
               <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} className="eg-input" />
             </Field>
-            <Field label="وحدة القياس" required>
+            <Field label="الاسم الإنجليزي">
+              <input value={form.name_en} onChange={e => setForm(f => ({ ...f, name_en: e.target.value }))} className="eg-input" dir="ltr" />
+            </Field>
+            <Field label="رقم القطعة">
+              <input value={form.part_no} onChange={e => setForm(f => ({ ...f, part_no: e.target.value }))} className="eg-input" dir="ltr" />
+            </Field>
+            <Field label="الوحدة" required>
               <select value={form.unit} onChange={e => setForm(f => ({ ...f, unit: e.target.value }))} className="eg-select">
                 {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </Field>
-            <Field label="التصنيف (اختياري)">
-              <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} className="eg-input" />
+            <Field label="الفئة">
+              <div className="flex gap-1">
+                <select value={form.category_id} onChange={e => setForm(f => ({ ...f, category_id: e.target.value }))} className="eg-select">
+                  <option value="">— بدون —</option>
+                  {cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <button type="button" onClick={() => setAddingKind("category")} className="eg-icon-btn" aria-label="فئة جديدة"><PlusIcon className="size-3.5" /></button>
+              </div>
             </Field>
+            <Field label="التصنيع">
+              <div className="flex gap-1">
+                <select value={form.manufacturing_id} onChange={e => setForm(f => ({ ...f, manufacturing_id: e.target.value }))} className="eg-select">
+                  <option value="">— بدون —</option>
+                  {mans.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                </select>
+                <button type="button" onClick={() => setAddingKind("manufacturing")} className="eg-icon-btn" aria-label="تصنيع جديد"><PlusIcon className="size-3.5" /></button>
+              </div>
+            </Field>
+            {addingKind && (
+              <Field label={addingKind === "category" ? "اسم الفئة الجديدة" : "اسم التصنيع الجديد"} className="sm:col-span-2">
+                <div className="flex gap-2">
+                  <input value={newListName} onChange={e => setNewListName(e.target.value)} className="eg-input" autoFocus />
+                  <button type="button" onClick={addList} className="eg-btn-primary eg-btn-sm">إضافة</button>
+                  <button type="button" onClick={() => { setAddingKind(null); setNewListName(""); }} className="eg-btn-ghost eg-btn-sm">إلغاء</button>
+                </div>
+              </Field>
+            )}
             <Field label="الحد الأدنى للمخزون">
               <input type="number" min="0" step="any" value={form.min_qty}
                 onChange={e => setForm(f => ({ ...f, min_qty: e.target.value }))} className="eg-input tabular-nums" />
@@ -191,8 +271,12 @@ export default function ItemsClient({ initialItems, canManage }: { initialItems:
                 <option value="INACTIVE">موقوف</option>
               </select>
             </Field>
+            <Field label={form.id ? "سعر الوحدة (اتركه فاضي لو مش هتغيره)" : "سعر الوحدة"}>
+              <input type="number" min="0" step="any" value={form.unit_price}
+                onChange={e => setForm(f => ({ ...f, unit_price: e.target.value }))} className="eg-input tabular-nums" />
+            </Field>
           </div>
-          <div className="flex flex-wrap gap-4 text-sm text-text">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-text">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.track_batch} onChange={e => setForm(f => ({ ...f, track_batch: e.target.checked }))} />
               تتبع باتش
@@ -202,12 +286,36 @@ export default function ItemsClient({ initialItems, canManage }: { initialItems:
               تتبع سيريال
             </label>
           </div>
+          <p className="flex items-center gap-1 text-xs text-subtext"><Lock className="size-3" />السعر بيتخزن مشفّر، ومش بيظهر إلا بعد كتابة كلمة المرور.</p>
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
             {saving ? "جاري الحفظ..." : "حفظ"}
           </button>
         </form>
+      </Modal>
+
+      {/* عرض السعر بالباسورد */}
+      <Modal open={!!priceFor} onClose={() => setPriceFor(null)} title={`سعر ${priceFor?.code ?? ""}`}>
+        {priceStep === "password" ? (
+          <form onSubmit={revealPrice} className="space-y-4">
+            <p className="text-sm text-subtext">اكتب كلمة المرور بتاعتك عشان تشوف السعر.</p>
+            <Field label="كلمة المرور" required>
+              <input type="password" value={pwd} onChange={e => setPwd(e.target.value)} className="eg-input" autoFocus autoComplete="current-password" />
+            </Field>
+            <FormError>{priceErr}</FormError>
+            <button type="submit" disabled={priceBusy || !pwd} className="eg-btn-primary w-full">
+              {priceBusy ? <Spinner /> : <Eye className="size-4" />}
+              {priceBusy ? "جاري التحقق..." : "عرض السعر"}
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-4 text-center">
+            <p className="text-sm text-subtext">سعر الوحدة</p>
+            <p className="text-3xl font-bold tabular-nums text-text">{priceValue}</p>
+            <button type="button" onClick={() => setPriceFor(null)} className="eg-btn-ghost w-full">إغلاق</button>
+          </div>
+        )}
       </Modal>
     </Page>
   );

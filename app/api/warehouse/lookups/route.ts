@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { currentUser } from "@/lib/warehouse/api-auth";
+import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
+
+// إضافة فئة أو جهة تصنيع من الواجهة
+export async function POST(req: Request) {
+  const me = await currentUser();
+  if (!me) return NextResponse.json({ error: "مش مسجل دخول" }, { status: 401 });
+  if (!whCan(me.role, WH_PERMISSION.manageMaster)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
+
+  const { kind, name } = (await req.json()) as { kind: "category" | "manufacturing"; name: string };
+  const clean = (name ?? "").trim();
+  if (!clean) return NextResponse.json({ error: "الاسم مطلوب" }, { status: 400 });
+  const table = kind === "manufacturing" ? "wh_manufacturing" : kind === "category" ? "wh_categories" : null;
+  if (!table) return NextResponse.json({ error: "نوع القايمة غلط" }, { status: 400 });
+
+  const { data, error } = await me.supabase.from(table).insert({ name: clean }).select("id, name").single();
+  if (error) {
+    const msg = error.message.includes("duplicate") ? "الاسم ده موجود قبل كده" : error.message;
+    return NextResponse.json({ error: msg }, { status: 400 });
+  }
+  return NextResponse.json({ item: data });
+}

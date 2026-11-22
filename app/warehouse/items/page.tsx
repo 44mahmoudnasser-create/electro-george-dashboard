@@ -3,7 +3,7 @@ import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { whCan, WH_PERMISSION } from "@/lib/warehouse/permissions";
-import ItemsClient, { type WhItem } from "./ItemsClient";
+import ItemsClient, { type WhItem, type WhList } from "./ItemsClient";
 export const dynamic = "force-dynamic";
 
 export default async function WarehouseItemsPage() {
@@ -11,15 +11,27 @@ export default async function WarehouseItemsPage() {
   if (!user) redirect("/login");
   if (!whCan(role, WH_PERMISSION.viewInventory)) redirect("/dashboard");
 
+  // السعر مش بيتقرا هنا خالص (العمود مقفول)، وبيتطلب بالباسورد من زرار "عرض السعر"
   const supabase = createSupabaseServerClient();
-  const { data: items } = await supabase
-    .from("wh_items")
-    .select("id, code, name, unit, category, min_qty, track_batch, track_serial, status")
-    .order("code");
+  const [{ data: items }, { data: categories }, { data: manufacturing }] = await Promise.all([
+    supabase.from("wh_items")
+      .select("id, code, name, name_en, part_no, unit, min_qty, track_batch, track_serial, status, category_id, manufacturing_id, category:wh_categories(name), manufacturing:wh_manufacturing(name)")
+      .order("code"),
+    supabase.from("wh_categories").select("id, name").order("name"),
+    supabase.from("wh_manufacturing").select("id, name").order("name"),
+  ]);
+
+  const norm = (v: any) => (Array.isArray(v) ? v[0] : v) ?? null;
 
   return (
     <AppShell role={role}>
-      <ItemsClient initialItems={(items ?? []) as WhItem[]} canManage={whCan(role, WH_PERMISSION.manageMaster)} />
+      <ItemsClient
+        initialItems={(items ?? []).map((it: any) => ({ ...it, category: norm(it.category), manufacturing: norm(it.manufacturing) })) as WhItem[]}
+        categories={(categories ?? []) as WhList[]}
+        manufacturing={(manufacturing ?? []) as WhList[]}
+        canManage={whCan(role, WH_PERMISSION.manageMaster)}
+        canViewPrices={whCan(role, WH_PERMISSION.viewPrices)}
+      />
     </AppShell>
   );
 }
