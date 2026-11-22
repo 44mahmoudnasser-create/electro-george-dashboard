@@ -16,10 +16,16 @@ export default async function WarehousePermissionsPage() {
   const supabase = createSupabaseServerClient();
   const { data } = await supabase.from("wh_role_permissions").select("role, permission");
   const granted = (data ?? []).map(r => `${r.role}:${r.permission}`);
+  const { data: users } = await supabase.from("app_users").select("id, email, full_name, department, role").order("email");
 
   return (
     <AppShell role={role}>
-      <PermissionsClient roles={[...WH_ROLES]} initialGranted={granted} currentRole={role} />
+      <PermissionsClient
+        roles={[...WH_ROLES]}
+        initialGranted={granted}
+        currentRole={role}
+        users={(users ?? []).map(u => ({ id: u.id, email: u.email, name: u.full_name, department: u.department, role: u.role }))}
+      />
     </AppShell>
   );
 }
