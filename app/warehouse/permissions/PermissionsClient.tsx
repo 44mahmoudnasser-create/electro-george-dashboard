@@ -83,7 +83,7 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                   {roles.map(r => {
                     const roleUsers = usersByRole.get(r) ?? [];
                     return (
-                      <th key={r} className="min-w-[13rem] border-r border-border/60 bg-card2 px-4 py-3 text-right align-top">
+                      <th key={r} className="w-44 min-w-[11rem] border-r border-border/60 bg-card2 px-3 py-2.5 text-right align-top">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="font-semibold text-text">{roleLabel(r)}</div>
@@ -101,14 +101,14 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                           {roleUsers.length === 0 ? (
                             <div className="text-[11px] text-muted">مفيش مستخدمين بالدور ده</div>
                           ) : (
-                            <ul className="space-y-1">
+                            <div className="flex max-h-20 flex-wrap gap-1 overflow-y-auto pr-0.5">
                               {roleUsers.map(u => (
-                                <li key={u.id} className="truncate text-xs text-text" title={u.email}>
+                                <span key={u.id} title={`${u.email}${u.department ? " — " + deptLabel(u.department) : ""}`}
+                                  className="max-w-full truncate rounded-md bg-card2 px-1.5 py-0.5 text-[11px] text-text">
                                   {u.name || u.email.split("@")[0]}
-                                  <span className="mr-1 text-[10px] text-muted">{u.department ? deptLabel(u.department) : ""}</span>
-                                </li>
+                                </span>
                               ))}
-                            </ul>
+                            </div>
                           )}
                         </div>
                       </th>
@@ -143,13 +143,13 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                                   title={isSelfLock ? "مش هينفع تسحب الصلاحية دي من دورك انت" : undefined}
                                   onClick={() => toggle(r, perm)}
                                   className={cn(
-                                    "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50",
+                                    "relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50",
                                     on ? "bg-accent-solid" : "bg-border",
                                   )}
                                 >
                                   <span className={cn(
-                                    "inline-block size-5 transform rounded-full bg-white shadow transition-transform",
-                                    on ? "translate-x-5" : "translate-x-0.5",
+                                    "inline-block size-4 transform rounded-full bg-white shadow transition-transform",
+                                    on ? "translate-x-[1.1rem]" : "translate-x-0.5",
                                   )} />
                                 </button>
                               </td>
