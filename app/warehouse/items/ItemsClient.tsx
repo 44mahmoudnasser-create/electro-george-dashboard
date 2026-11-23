@@ -16,9 +16,20 @@ export type WhItem = {
   unit: string; min_qty: number; track_batch: boolean; track_serial: boolean;
   status: "ACTIVE" | "INACTIVE"; category_id: number | null; manufacturing_id: number | null;
   category: { name: string } | null; manufacturing: { name: string } | null;
+  received_at: string | null;
 };
 
-import { UNITS } from "@/lib/warehouse/units";
+const UNITS = ["عدد", "كيلو", "متر", "لتر", "علبة", "لفة", "متر مربع"];
+
+// تاريخ الاستلام (YYYY-MM-DD)، عمر الشراء بالأيام، والربع (Q1 2026)
+const receivingDate = (iso: string | null) => (iso ? iso.slice(0, 10) : "—");
+const purchaseAge = (iso: string | null) =>
+  iso ? String(Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000))) : "—";
+const quarterOf = (iso: string | null) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return `Q${Math.floor(d.getUTCMonth() / 3) + 1} ${d.getUTCFullYear()}`;
+};
 
 type Form = {
   id: number | null; code: string; name: string; name_en: string; part_no: string; unit: string;
@@ -167,41 +178,39 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
-            <table className="eg-table min-w-[980px]">
+            <table className="eg-table min-w-[900px]">
               <thead>
                 <tr>
-                  <th className="w-28">كود البازار</th><th>الاسم العربي</th><th>الاسم الإنجليزي</th>
-                  <th className="w-28">رقم القطعة</th><th className="w-24">الوحدة</th><th className="w-32">الفئة</th>
-                  <th className="w-36">التصنيع</th><th className="w-24">الحد الأدنى</th><th className="w-24">الحالة</th>
-                  {(canManage || canViewPrices) && <th className="w-28"><span className="sr-only">إجراءات</span></th>}
+                  <th className="w-28">bazar code</th><th className="w-28">part number</th>
+                  <th>Arabic description</th><th>English description</th><th className="w-24">unit</th>
+                  <th className="w-32">unitPrice</th><th className="w-32">Receiving date</th>
+                  <th className="w-28">Purchase Age</th><th className="w-24">Quarter</th>
+                  {canManage && <th className="w-16"><span className="sr-only">إجراءات</span></th>}
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(it => (
                   <tr key={it.id}>
                     <td className="font-mono text-xs">{it.code}</td>
+                    <td className="font-mono text-xs">{it.part_no ?? "—"}</td>
                     <td>{it.name}</td>
                     <td className="text-subtext">{it.name_en ?? "—"}</td>
-                    <td className="font-mono text-xs">{it.part_no ?? "—"}</td>
                     <td>{it.unit}</td>
-                    <td className="text-subtext">{it.category?.name ?? "—"}</td>
-                    <td className="text-subtext">{it.manufacturing?.name ?? "—"}</td>
-                    <td className="tabular-nums">{Number(it.min_qty)}</td>
-                    <td><Badge label={it.status === "ACTIVE" ? "نشط" : "موقوف"} tone={it.status === "ACTIVE" ? "accent" : "neutral"} dot={false} /></td>
-                    {(canManage || canViewPrices) && (
+                    <td>
+                      {canViewPrices ? (
+                        <button type="button" onClick={() => openPrice(it)} className="eg-icon-btn" aria-label={`عرض سعر ${it.code}`} title="عرض السعر">
+                          <Eye className="size-3.5" />
+                        </button>
+                      ) : <span className="text-muted">••••</span>}
+                    </td>
+                    <td className="tabular-nums">{receivingDate(it.received_at)}</td>
+                    <td className="tabular-nums">{purchaseAge(it.received_at)}</td>
+                    <td className="tabular-nums">{quarterOf(it.received_at)}</td>
+                    {canManage && (
                       <td>
-                        <div className="flex gap-1">
-                          {canViewPrices && (
-                            <button type="button" onClick={() => openPrice(it)} className="eg-icon-btn" aria-label={`عرض سعر ${it.code}`} title="عرض السعر">
-                              <Eye className="size-3.5" />
-                            </button>
-                          )}
-                          {canManage && (
-                            <button type="button" onClick={() => openEdit(it)} className="eg-icon-btn" aria-label={`تعديل ${it.code}`}>
-                              <Pencil className="size-3.5" />
-                            </button>
-                          )}
-                        </div>
+                        <button type="button" onClick={() => openEdit(it)} className="eg-icon-btn" aria-label={`تعديل ${it.code}`}>
+                          <Pencil className="size-3.5" />
+                        </button>
                       </td>
                     )}
                   </tr>

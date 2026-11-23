@@ -24,6 +24,8 @@ const MESSAGES: Record<string, string> = {
 };
 
 export function whError(message: string): string {
+  if (message.includes("wh_items_part_no_key")) return "رقم القطعة ده موجود لصنف تاني";
+  if (message.includes("wh_items_code_key")) return "كود البازار ده موجود لصنف تاني";
   const code = Object.keys(MESSAGES).find(k => message.includes(k));
   if (code) {
     const detail = message.split(code)[1]?.replace(/^[:\s]+/, "").trim();
