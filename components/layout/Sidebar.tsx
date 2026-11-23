@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import Tooltip from "@/components/ui/Tooltip";
 import Spinner from "@/components/ui/Spinner";
 import ChangePasswordModal from "./ChangePasswordModal";
+import DeptSwitcher from "./DeptSwitcher";
 
 export type CurrentUser = {
   id?: string;
@@ -214,6 +215,9 @@ export default function Sidebar({
             </button>
           </Tooltip>
         </div>
+
+        {/* اختيار القسم للسكرتير (تحت القائمة، فوق بيانات المستخدم) */}
+        <DeptSwitcher role={user?.role ?? role} current={user?.department ?? null} collapsed={collapsed} />
 
         {/* المستخدم الحالي */}
         <div ref={menuRef} className="relative border-t border-border/60 p-3">
