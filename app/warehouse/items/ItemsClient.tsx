@@ -74,6 +74,9 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
       (it.name_en ?? "").toLowerCase().includes(s) || (it.part_no ?? "").toLowerCase().includes(s));
   }, [initialItems, q]);
 
+  const activeCount = useMemo(() => initialItems.filter(it => it.status === "ACTIVE").length, [initialItems]);
+  const inactiveCount = initialItems.length - activeCount;
+
   const openNew = () => { setForm(emptyForm()); setError(""); setOpen(true); };
   const openEdit = (it: WhItem) => {
     setForm({
@@ -163,6 +166,17 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
         ) : undefined}
       />
       <PageBody>
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs" role="status" aria-label="حالة الأصناف">
+          <span className="rounded-md bg-card2 px-2.5 py-1 font-medium text-text">
+            الكل <span className="tabular-nums">{initialItems.length}</span>
+          </span>
+          <span className="rounded-md bg-accent/15 px-2.5 py-1 font-medium text-accent">
+            نشط <span className="tabular-nums">{activeCount}</span>
+          </span>
+          <span className="rounded-md bg-card2 px-2.5 py-1 font-medium text-subtext">
+            موقوف <span className="tabular-nums">{inactiveCount}</span>
+          </span>
+        </div>
         <div className="mb-3 flex items-center gap-2">
           <div className="relative w-full max-w-xs">
             <Search aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
