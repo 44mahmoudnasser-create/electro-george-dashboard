@@ -23,7 +23,7 @@ type Body = {
   unit_price?: string | null;
 };
 
-import { UNITS } from "@/lib/warehouse/units";
+const UNITS = ["عدد", "كيلو", "متر", "لتر", "علبة", "لفة", "متر مربع"];
 
 function validate(b: Body): string | null {
   const code = (b.code ?? "").trim().toUpperCase();
