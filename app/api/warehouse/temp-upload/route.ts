@@ -20,7 +20,7 @@ function excelDate(serial: number): string | null {
 
 // الاسم العربي والإنجليزي من خانة الوصف في الجرد.
 // الوصف ممكن يكون "عربي & English" أو "English & عربي" أو عربي بس أو English بس.
-export function splitNames(desc: string): { name: string; name_en: string | null } {
+function splitNames(desc: string): { name: string; name_en: string | null } {
   const s = desc.trim();
   if (!ARABIC.test(s)) return { name: "", name_en: s };          // English بس: الاسم العربي فاضي
   const idx = s.lastIndexOf("&");
