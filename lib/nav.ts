@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, ClipboardList, FolderOpen, AlertTriangle,
   ShoppingCart, CalendarCheck, BarChart3, Scissors, Paintbrush,
-  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, ShieldCheck, type LucideIcon,
+  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, ShieldCheck, Building2, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -41,6 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/purchases",     label: "طلبات الشراء",      short: "مشتريات",  icon: ShoppingCart,    group: "inventory", secretaryVisible: true },
   { href: "/files",         label: "الملفات",           short: "الملفات",  icon: FolderOpen,      group: "inventory" },
   { href: "/activity-log",  label: "سجل النشاط",        short: "السجل",    icon: History,         group: "system" },
+  { href: "/users-access",  label: "أقسام السكرتارية",  short: "الأقسام",  icon: Building2,       group: "system" },
   { href: "/warehouse",          label: "لوحة المخزن",   short: "المخزن",   icon: Warehouse, group: "warehouse" },
   { href: "/warehouse/locations", label: "مواقع المخزن",  short: "المواقع",  icon: MapPin,    group: "warehouse" },
   { href: "/warehouse/items",    label: "أصناف المخزن",  short: "الأصناف",  icon: Boxes,     group: "warehouse" },
