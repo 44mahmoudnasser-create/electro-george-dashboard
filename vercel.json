@@ -1,6 +1,7 @@
 {
   "regions": ["dub1"],
   "crons": [
-    { "path": "/api/cron/attendance-summary", "schedule": "0 14 * * *" }
+    { "path": "/api/cron/attendance-summary", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/delivery-summary", "schedule": "0 10 * * *" }
   ]
 }

@@ -10,6 +10,7 @@ import Field, { FormError } from "@/components/ui/Field";
 import Spinner from "@/components/ui/Spinner";
 import Tooltip from "@/components/ui/Tooltip";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
+import { Send } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { PURCHASE_TEAM_DEPTS } from "@/lib/nav";
@@ -117,6 +118,7 @@ export default function PurchasesClient({
   const [newOrderItems, setNewOrderItems] = useState<ItemForm[]>([emptyItemForm()]);
   const [newOrderError, setNewOrderError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [sendingSummary, setSendingSummary] = useState(false);
 
   // ---------- مودال: تعديل بيانات أمر الشراء (أمر الشغل + الصور) ----------
   const [editOrder, setEditOrder] = useState<PurchaseOrder | null>(null);
@@ -482,13 +484,34 @@ export default function PurchasesClient({
     </button>
   );
 
+  // ملخص توريد اليوم لمديري الأقسام (نفس اللي بيتبعت أوتوماتيك 12 الضهر)
+  const sendSummary = async () => {
+    setSendingSummary(true);
+    try {
+      const res = await fetch("/api/purchases/delivery-summary", { method: "POST" });
+      const json = await res.json();
+      if (!res.ok) { toast.error(json.error ?? "تعذّر إرسال الملخص"); return; }
+      if (json.sent.length === 0) { toast.success("مفيش توريد النهارده، ماتبعتش ملخص"); return; }
+      toast.success(`تم إرسال ملخص ${json.sent.length} قسم`);
+    } catch {
+      toast.error("تعذّر إرسال الملخص");
+    } finally {
+      setSendingSummary(false);
+    }
+  };
+  const summaryButton = !canReceive ? undefined : (
+    <button type="button" onClick={sendSummary} disabled={sendingSummary} className="eg-btn-ghost eg-btn-sm">
+      <Send className="size-3.5" />{sendingSummary ? "جاري الإرسال..." : "إرسال ملخص"}
+    </button>
+  );
+
   return (
     <Page width="6xl">
       <PageHeader
         title="طلبات الشراء"
         icon={ShoppingCart}
         subtitle={<span className="tabular-nums">{orders.length} أمر شراء</span>}
-        actions={newOrderButton}
+        actions={<>{summaryButton}{newOrderButton}</>}
       />
 
       <PageBody>
