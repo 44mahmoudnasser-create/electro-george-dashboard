@@ -18,7 +18,7 @@ export type WhItem = {
   category: { name: string } | null; manufacturing: { name: string } | null;
 };
 
-const UNITS = ["عدد", "كيلو", "متر", "لتر", "علبة", "لفة", "متر مربع"];
+import { UNITS } from "@/lib/warehouse/units";
 
 type Form = {
   id: number | null; code: string; name: string; name_en: string; part_no: string; unit: string;
