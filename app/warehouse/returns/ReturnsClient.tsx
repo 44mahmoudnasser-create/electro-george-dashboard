@@ -1,4 +1,5 @@
 "use client";
+import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -166,7 +167,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
           {verifyFor?.lines.filter(l => l.qty - l.qty_verified > 0).map(l => (
             <div key={l.id} className="grid grid-cols-1 gap-2 rounded-lg border border-border/70 bg-card2/40 p-3 sm:grid-cols-3">
               <div className="text-sm text-text sm:col-span-2">
-                {l.item?.code} — {l.item?.name}
+                {l.item?.code} — {itemName(l.item)}
                 <span className="text-xs text-subtext"> (المتبقي للتحقق {l.qty - l.qty_verified} {l.item?.unit})</span>
               </div>
               <Field label="المقبول">

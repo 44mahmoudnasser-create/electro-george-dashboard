@@ -1,4 +1,5 @@
 "use client";
+import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { useMemo, useState } from "react";
 import EmptyState from "@/components/ui/EmptyState";
 import Badge from "@/components/ui/Badge";
@@ -30,7 +31,7 @@ export default function InventoryClient({ rows, locations }: {
       if (onlyStock && r.qty_on_hand === 0) return false;
       if (locCode && r.location?.code !== locCode) return false;
       if (!s) return true;
-      return (r.item?.code ?? "").toLowerCase().includes(s) || (r.item?.name ?? "").toLowerCase().includes(s);
+      return (r.item?.code ?? "").toLowerCase().includes(s) || itemSearchText(r.item).includes(s);
     });
   }, [rows, q, locCode, onlyStock]);
 
@@ -79,7 +80,7 @@ export default function InventoryClient({ rows, locations }: {
                   return (
                     <tr key={r.id}>
                       <td className="font-mono text-xs">{r.item?.code ?? "—"}</td>
-                      <td>{r.item?.name ?? "—"}</td>
+                      <td>{itemName(r.item)}</td>
                       <td className="font-mono text-xs">{r.location?.code ?? "—"}</td>
                       <td className="font-mono text-xs">{r.batch_no || "—"}</td>
                       <td className="font-mono text-xs">{r.serial_no || "—"}</td>

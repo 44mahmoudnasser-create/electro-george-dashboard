@@ -1,4 +1,5 @@
 "use client";
+import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import EmptyState from "@/components/ui/EmptyState";
 import Badge from "@/components/ui/Badge";
@@ -59,7 +60,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
                     {data.lowStock.map(it => (
                       <tr key={it.id}>
                         <td className="font-mono text-xs">{it.code}</td>
-                        <td>{it.name}</td>
+                        <td>{itemName(it)}</td>
                         <td className="tabular-nums text-danger">{it.available} {it.unit}</td>
                         <td className="tabular-nums">{Number(it.min_qty)} {it.unit}</td>
                       </tr>
@@ -106,7 +107,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
                     <tr key={r.id}>
                       <td className="tabular-nums text-xs text-subtext">{new Date(r.created_at).toLocaleString("ar-EG")}</td>
                       <td><Badge label={TXN_LABEL[r.txn_type] ?? r.txn_type} tone="neutral" dot={false} /></td>
-                      <td>{r.item ? `${r.item.code} — ${r.item.name}` : "—"}</td>
+                      <td>{r.item ? `${r.item.code} — ${itemName(r.item)}` : "—"}</td>
                       <td className="font-mono text-xs">{r.location?.code ?? "—"}</td>
                       <td className={cn("tabular-nums", r.qty_change < 0 ? "text-danger" : "text-accent")}>{r.qty_change}</td>
                     </tr>

@@ -15,11 +15,11 @@ export default async function WarehouseDashboardPage() {
 
   const supabase = createSupabaseServerClient();
   const [{ data: items }, { data: locations }, { data: balances }, { data: recent }] = await Promise.all([
-    supabase.from("wh_items").select("id, code, name, unit, min_qty").eq("status", "ACTIVE").order("code"),
+    supabase.from("wh_items").select("id, code, name, name_en, unit, min_qty").eq("status", "ACTIVE").order("code"),
     supabase.from("wh_locations").select("id, code, name, level, status").order("code"),
     supabase.from("wh_inventory").select("item_id, location_id, qty_on_hand, qty_reserved, qty_available"),
     supabase.from("wh_transactions")
-      .select("id, txn_type, qty_change, created_at, item:wh_items(code, name, unit), location:wh_locations(code)")
+      .select("id, txn_type, qty_change, created_at, item:wh_items(code, name, name_en, unit), location:wh_locations(code)")
       .order("created_at", { ascending: false })
       .limit(10),
   ]);

@@ -19,7 +19,7 @@ export default async function WarehouseRequestsPage() {
     loadItemOptions(supabase),
     perms.has(WH_PERMISSION.issue) ? loadAvailableBalances(supabase) : Promise.resolve([]),
     supabase.from("wh_material_requests")
-      .select("id, req_no, department, status, needed_date, notes, reject_reason, created_at, wo:work_orders(wo_number), lines:wh_material_request_lines(id, item_id, qty_requested, qty_issued, item:wh_items(code, name, unit))")
+      .select("id, req_no, department, status, needed_date, notes, reject_reason, created_at, wo:work_orders(wo_number), lines:wh_material_request_lines(id, item_id, qty_requested, qty_issued, item:wh_items(code, name, name_en, unit))")
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("work_orders").select("id, wo_number").order("id", { ascending: false }).limit(300),

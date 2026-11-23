@@ -19,7 +19,7 @@ export default async function WarehouseReturnsPage() {
     loadItemOptions(supabase),
     loadStorageLocations(supabase),
     supabase.from("wh_documents")
-      .select("id, doc_no, department, created_at, note, wh_document_lines(id, qty, qty_verified, batch_no, serial_no, item:wh_items(code, name, unit))")
+      .select("id, doc_no, department, created_at, note, wh_document_lines(id, qty, qty_verified, batch_no, serial_no, item:wh_items(code, name, name_en, unit))")
       .eq("doc_type", "RETURN")
       .order("created_at", { ascending: false })
       .limit(50),

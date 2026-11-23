@@ -1,3 +1,4 @@
+import { itemName } from "@/lib/warehouse/labels";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
@@ -19,7 +20,7 @@ export default async function WarehouseTransfersPage() {
     loadAvailableBalances(supabase),
     loadStorageLocations(supabase),
     supabase.from("wh_documents")
-      .select("id, doc_no, created_at, note, from_loc:wh_locations!from_location_id(code), to_loc:wh_locations!to_location_id(code), wh_document_lines(qty, item:wh_items(code, name, unit))")
+      .select("id, doc_no, created_at, note, from_loc:wh_locations!from_location_id(code), to_loc:wh_locations!to_location_id(code), wh_document_lines(qty, item:wh_items(code, name, name_en, unit))")
       .eq("doc_type", "TRANSFER")
       .order("created_at", { ascending: false })
       .limit(25),
@@ -33,7 +34,7 @@ export default async function WarehouseTransfersPage() {
     return {
       id: d.id, doc_no: d.doc_no, created_at: d.created_at, note: d.note,
       from: from?.code ?? "—", to: to?.code ?? "—",
-      item: item ? `${item.code} — ${item.name}` : "—", qty: line ? Number(line.qty) : 0, unit: item?.unit ?? "",
+      item: item ? `${item.code} — ${itemName(item)}` : "—", qty: line ? Number(line.qty) : 0, unit: item?.unit ?? "",
     };
   });
 

@@ -1,4 +1,5 @@
 "use client";
+import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -92,7 +93,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
         .filter(l => l.qty_issued < l.qty_requested)
         .map(l => ({
           line_id: l.id, item_id: l.item_id,
-          label: `${l.item?.code ?? ""} — ${l.item?.name ?? ""}`,
+          label: `${l.item?.code ?? ""} — ${itemName(l.item)}`,
           open: l.qty_requested - l.qty_issued,
           qty: String(l.qty_requested - l.qty_issued),
           source: "",
@@ -175,7 +176,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
                       <td className="text-xs">
                         {r.lines.map(l => (
                           <div key={l.id} className="whitespace-nowrap">
-                            {l.item?.name ?? "—"} — {l.qty_requested} {l.item?.unit}
+                            {itemName(l.item)} — {l.qty_requested} {l.item?.unit}
                             <span className="font-mono text-subtext"> ({l.item?.code})</span>
                           </div>
                         ))}

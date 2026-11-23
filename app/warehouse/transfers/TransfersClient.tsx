@@ -1,4 +1,5 @@
 "use client";
+import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -113,7 +114,7 @@ export default function TransfersClient({ balances, locations, transfers, canTra
                     <tbody>
                       {lines.map(b => (
                         <tr key={b.id}>
-                          <td>{b.item ? `${b.item.code} — ${b.item.name} (${b.item.unit})` : "—"}</td>
+                          <td>{b.item ? `${b.item.code} — ${itemName(b.item)} (${b.item.unit})` : "—"}</td>
                           <td className="font-mono text-xs">{b.batch_no || "—"}</td>
                           <td className="font-mono text-xs">{b.serial_no || "—"}</td>
                           <td className="tabular-nums">{b.qty_available}</td>

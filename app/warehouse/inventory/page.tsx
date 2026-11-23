@@ -16,7 +16,7 @@ export default async function WarehouseInventoryPage() {
   const supabase = createSupabaseServerClient();
   const { data: balances } = await supabase
     .from("wh_inventory")
-    .select("id, batch_no, serial_no, qty_on_hand, qty_reserved, qty_available, item:wh_items(code, name, unit, min_qty), location:wh_locations(code, name)")
+    .select("id, batch_no, serial_no, qty_on_hand, qty_reserved, qty_available, item:wh_items(code, name, name_en, unit, min_qty), location:wh_locations(code, name)")
     .order("id", { ascending: true });
 
   const rows: WhBalance[] = (balances ?? []).map((b: any) => ({
