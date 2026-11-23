@@ -210,15 +210,15 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                       if (!info) return null;
                       return (
                         <tr key={perm} className="transition-colors hover:bg-accent/[0.04]">
-                          <td className="border-b border-border/40 px-3 py-1.5 align-middle" title={info.description}>
-                            <div className="truncate font-medium text-text">{info.label}</div>
-                            <div className="truncate text-[10px] text-subtext">{info.description}</div>
+                          <td className="border-b border-border/40 px-3 py-2.5 align-middle" title={info.description}>
+                            <div className="text-[13px] font-medium leading-5 text-text">{info.label}</div>
+                            <div className="mt-0.5 text-[11px] leading-4 text-subtext">{info.description}</div>
                           </td>
                           {roles.map(r => {
                             const on = has(r, perm);
                             const locked = isLocked(r, perm) && on;
                             return (
-                              <td key={r} className="border-b border-border/40 px-2 py-1.5 text-center align-middle">
+                              <td key={r} className="border-b border-border/40 px-2 py-2.5 text-center align-middle">
                                 <button
                                   type="button"
                                   role="switch"
