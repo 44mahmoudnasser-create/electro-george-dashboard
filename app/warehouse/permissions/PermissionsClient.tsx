@@ -4,7 +4,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { WH_PERMISSION_LABELS } from "@/lib/warehouse/permissions";
-import { roleLabel, deptLabel, initials } from "@/lib/roles";
+import { roleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
 import { ShieldCheck, ChevronDown, Search, Copy } from "lucide-react";
 
@@ -20,7 +20,6 @@ const GROUPS: { title: string; keys: string[] }[] = [
 
 // لون مميز لكل دور (شريط رفيع فوق العمود)
 const PALETTE = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#06b6d4", "#f43f5e", "#84cc16", "#a855f7", "#64748b"];
-const SHOWN_AVATARS = 2;
 
 type Change = { role: string; perm: string; granted: boolean };
 
@@ -152,37 +151,21 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                 </th>
                 {roles.map(r => {
                   const roleUsers = usersByRole.get(r) ?? [];
-                  const shown = roleUsers.slice(0, SHOWN_AVATARS);
-                  const extra = roleUsers.length - shown.length;
+                  const names = roleUsers.map(u => u.name || u.email).join("، ");
                   return (
                     <th key={r} className="border-b border-border bg-card px-2 py-2 text-right align-top"
                       style={{ boxShadow: `inset 0 2px 0 ${colorOf(r)}` }}
                       title={`${roleLabel(r)} (${r})`}>
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-[12px] font-semibold text-text">{roleLabel(r)}</span>
-                        <span className="shrink-0 rounded bg-card2 px-1 text-[10px] font-medium tabular-nums text-subtext"
-                          title="عدد الصلاحيات المفعلة">{countOf(r)}/{allPerms.length}</span>
+                      <div className="text-[12px] font-semibold leading-5 text-text break-words">{roleLabel(r)}</div>
+                      <div className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-subtext">
+                        <span className="tabular-nums" title="عدد الصلاحيات المفعلة">{countOf(r)}/{allPerms.length}</span>
+                        <span className="tabular-nums" title={names || "مفيش مستخدمين"}>{roleUsers.length} مستخدم</span>
                       </div>
-                      <div className="mt-1 flex items-center justify-between gap-1">
-                        <div className="flex items-center -space-x-1" title={roleUsers.map(u => u.name || u.email).join("، ")}>
-                          {shown.map(u => (
-                            <span key={u.id} title={`${u.name || u.email}${u.department ? " — " + deptLabel(u.department) : ""}`}
-                              className="grid size-4 place-items-center rounded-full bg-accent/15 text-[8px] font-semibold text-accent ring-1 ring-card">
-                              {initials(u.name, u.email)}
-                            </span>
-                          ))}
-                          {extra > 0 && (
-                            <span className="grid size-4 place-items-center rounded-full bg-card2 text-[8px] font-semibold text-subtext ring-1 ring-card">+{extra}</span>
-                          )}
-                          {roleUsers.length === 0 && <span className="text-[10px] text-muted">—</span>}
-                        </div>
-                        <div className="flex items-center gap-1 text-[10px]">
-                          <button type="button" onClick={() => setAllFor(r, true)} disabled={busy}
-                            className="text-accent hover:underline disabled:opacity-50">الكل</button>
-                          <span className="text-muted">·</span>
-                          <button type="button" onClick={() => setAllFor(r, false)} disabled={busy}
-                            className="text-subtext hover:text-text hover:underline disabled:opacity-50">ولا واحد</button>
-                        </div>
+                      <div className="mt-1.5 flex gap-1">
+                        <button type="button" onClick={() => setAllFor(r, true)} disabled={busy} title="تفعيل كل صلاحيات الدور"
+                          className="flex-1 rounded border border-accent/40 py-0.5 text-[11px] font-medium text-accent hover:bg-accent/10 disabled:opacity-50">تفعيل</button>
+                        <button type="button" onClick={() => setAllFor(r, false)} disabled={busy} title="تعطيل كل صلاحيات الدور"
+                          className="flex-1 rounded border border-border py-0.5 text-[11px] font-medium text-subtext hover:bg-card2 hover:text-text disabled:opacity-50">تعطيل</button>
                       </div>
                     </th>
                   );
