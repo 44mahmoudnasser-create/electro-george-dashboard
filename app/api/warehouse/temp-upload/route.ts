@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUserRole } from "@/lib/get-role";
 import { encryptValue } from "@/lib/warehouse/secure";
 
@@ -33,6 +34,37 @@ function splitNames(desc: string): { name: string; name_en: string | null } {
   return { name: s, name_en: null };                             // الاتنين عربي: نسيبه زي ما هو
 }
 
+type UpdIn = { code: string; part: string; ar: string; en: string; unit: string; avg: number; recv: number };
+
+// تحديث الأصناف الموجودة من الملف الجديد: الاسم العربي والإنجليزي والسعر والتاريخ والوحدة ورقم القطعة
+// الكميات والحركات بتفضل زي ما هي (الكميات في الملفين متطابقة)
+async function updateExisting(admin: SupabaseClient, items: UpdIn[]) {
+  const result = { updated: [] as string[], notFound: [] as string[], failed: [] as { code: string; error: string }[] };
+  for (const it of items) {
+    const code = String(it.code ?? "").trim();
+    const avg = Number(it.avg);
+    if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غلط" }); continue; }
+    if (!Number.isFinite(avg) || avg <= 0) { result.failed.push({ code, error: "سعر غلط" }); continue; }
+
+    const { data: row, error: findErr } = await admin.from("wh_items").select("id").eq("code", code).maybeSingle();
+    if (findErr) { result.failed.push({ code, error: findErr.message }); continue; }
+    if (!row) { result.notFound.push(code); continue; }
+
+    const { error } = await admin.from("wh_items").update({
+      name: String(it.ar ?? "").trim(),
+      name_en: String(it.en ?? "").trim() || null,
+      part_no: String(it.part ?? "").trim() || null,
+      unit: String(it.unit ?? "").trim() || "عدد",
+      unit_price_enc: encryptValue(String(avg)),
+      price_updated_at: new Date().toISOString(),
+      receiving_date: excelDate(Number(it.recv)),
+    }).eq("id", row.id);
+    if (error) { result.failed.push({ code, error: error.message }); continue; }
+    result.updated.push(code);
+  }
+  return NextResponse.json(result);
+}
+
 export async function POST(request: Request) {
   const { user, role } = await getUserRole();
   if (!user) return NextResponse.json({ error: "لازم تسجل دخول" }, { status: 401 });
@@ -47,6 +79,10 @@ export async function POST(request: Request) {
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  if (body?.mode === "update") {
+    return updateExisting(admin, items as unknown as UpdIn[]);
+  }
 
   const { data: loc } = await admin.from("wh_locations").select("id").eq("code", "MAIN").maybeSingle();
   if (!loc) return NextResponse.json({ error: "مفيش مخزن بكود MAIN" }, { status: 500 });

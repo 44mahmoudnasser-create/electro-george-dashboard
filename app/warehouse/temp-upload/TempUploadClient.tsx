@@ -13,6 +13,7 @@ export default function TempUploadClient() {
   const [done, setDone] = useState(0);
   const [totals, setTotals] = useState<Totals>({ inserted: 0, skipped: 0, failed: [] });
   const [error, setError] = useState("");
+  const [updateMode, setUpdateMode] = useState(false);
 
   const onFile = async (file: File | undefined) => {
     setError(""); setTotals({ inserted: 0, skipped: 0, failed: [] }); setDone(0);
@@ -37,12 +38,12 @@ export default function TempUploadClient() {
         const chunk = items.slice(i, i + BATCH);
         const res = await fetch("/api/warehouse/temp-upload", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items: chunk }),
+          body: JSON.stringify({ mode: updateMode ? "update" : "create", items: chunk }),
         });
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? `فشل الدفعة من ${i + 1}`);
-        acc.inserted += json.inserted.length;
-        acc.skipped += json.skipped.length;
+        acc.inserted += (json.inserted ?? json.updated ?? []).length;
+        acc.skipped += (json.skipped ?? json.notFound ?? []).length;
         acc.failed.push(...json.failed);
         setDone(Math.min(i + BATCH, items.length));
         setTotals({ ...acc, failed: [...acc.failed] });
@@ -60,6 +61,10 @@ export default function TempUploadClient() {
     <main className="mx-auto max-w-2xl space-y-4 p-6 text-sm">
       <h1 className="text-lg font-semibold">رفع أصناف الجرد (مؤقت)</h1>
       <input type="file" accept=".json,application/json" onChange={e => onFile(e.target.files?.[0])} disabled={busy} />
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={updateMode} onChange={e => setUpdateMode(e.target.checked)} disabled={busy} />
+        تحديث الأصناف الموجودة (الأسعار والأسماء والتواريخ) بدل الإضافة
+      </label>
       {fileName && <p>الملف: {fileName} · أصناف: {items?.length ?? 0}</p>}
       {error && <p role="alert" className="text-red-600">{error}</p>}
       <button type="button" onClick={run} disabled={!items || busy} className="eg-btn-primary eg-btn-sm">
