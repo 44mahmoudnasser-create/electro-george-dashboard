@@ -35,15 +35,12 @@ export default function InventoryClient({ rows, locations }: {
     });
   }, [rows, q, locCode, onlyStock]);
 
-  // بنقرّب لـ 3 منازل عشان أخطاء الفاصلة العايمة (زي 1629456.5519999992) متظهرش
-  const totalAvail = Number(filtered.reduce((a, r) => a + r.qty_available, 0).toFixed(3));
-
   return (
     <Page width="6xl">
       <PageHeader
         title="أرصدة المخزن"
         icon={Boxes}
-        subtitle={<span className="tabular-nums">{filtered.length} سطر · إجمالي المتاح {totalAvail}</span>}
+        subtitle={<span className="tabular-nums">{filtered.length} سطر</span>}
       />
       <PageBody>
         <div className="mb-3 flex flex-wrap items-center gap-2">
