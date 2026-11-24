@@ -35,7 +35,8 @@ export default function InventoryClient({ rows, locations }: {
     });
   }, [rows, q, locCode, onlyStock]);
 
-  const totalAvail = filtered.reduce((a, r) => a + r.qty_available, 0);
+  // بنقرّب لـ 3 منازل عشان أخطاء الفاصلة العايمة (زي 1629456.5519999992) متظهرش
+  const totalAvail = Number(filtered.reduce((a, r) => a + r.qty_available, 0).toFixed(3));
 
   return (
     <Page width="6xl">

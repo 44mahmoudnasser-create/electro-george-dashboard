@@ -100,7 +100,6 @@ export async function POST(request: Request) {
     const avg = Number(it.avg);
     if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غلط" }); continue; }
     if (existingSet.has(code)) { result.skipped.push(code); continue; }
-    if (!desc) { result.failed.push({ code, error: "اسم فاضي" }); continue; }
     if (!(qty > 0)) { result.failed.push({ code, error: "كمية غلط" }); continue; }
     // السعر لازم يكون رقم موجب، ومفيش سعر بيتكتب غلط
     if (!Number.isFinite(avg) || avg < 0) { result.failed.push({ code, error: "سعر غلط" }); continue; }
