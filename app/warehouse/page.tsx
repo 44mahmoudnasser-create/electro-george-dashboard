@@ -4,6 +4,7 @@ import { getUserRole } from "@/lib/get-role";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { WH_PERMISSION } from "@/lib/warehouse/permissions";
 import { loadWhPerms } from "@/lib/warehouse/perms.server";
+import { fetchAll } from "@/lib/warehouse/fetch-all";
 import WarehouseDashboardClient, { type WhDashboardData } from "./WarehouseDashboardClient";
 export const dynamic = "force-dynamic";
 
@@ -14,10 +15,12 @@ export default async function WarehouseDashboardPage() {
   if (!perms.has(WH_PERMISSION.viewInventory)) redirect("/dashboard");
 
   const supabase = createSupabaseServerClient();
-  const [{ data: items }, { data: locations }, { data: balances }, { data: recent }] = await Promise.all([
-    supabase.from("wh_items").select("id, code, name, name_en, unit, min_qty").eq("status", "ACTIVE").order("code"),
+  const [items, { data: locations }, balances, { data: recent }] = await Promise.all([
+    fetchAll<any>((from, to) =>
+      supabase.from("wh_items").select("id, code, name, name_en, unit, min_qty").eq("status", "ACTIVE").order("code").range(from, to)),
     supabase.from("wh_locations").select("id, code, name, level, status").order("code"),
-    supabase.from("wh_inventory").select("item_id, location_id, qty_on_hand, qty_reserved, qty_available"),
+    fetchAll<any>((from, to) =>
+      supabase.from("wh_inventory").select("item_id, location_id, qty_on_hand, qty_reserved, qty_available").order("id").range(from, to)),
     supabase.from("wh_transactions")
       .select("id, txn_type, qty_change, created_at, item:wh_items(code, name, name_en, unit), location:wh_locations(code)")
       .order("created_at", { ascending: false })
