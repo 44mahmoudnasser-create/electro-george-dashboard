@@ -23,35 +23,35 @@ type LogRow = {
 /* ═══════════════ أسماء عربية ═══════════════ */
 
 const ENTITY: Record<string, string> = {
-  technicians: "الفني", work_orders: "أمر الشغل", purchases: "طلب شراء",
+  technicians: "الفني", work_orders: "أمر العمل", purchases: "طلب شراء",
   purchase_orders: "أمر شراء", purchase_items: "صنف شراء", files: "ملف",
   attendance: "حضور", permissions: "إذن", overtime: "عمل إضافي",
   violations: "مخالفة", skills: "مهارة", tech_skills: "مهارة فني",
   daily_productivity: "إنتاجية", wo_bom_items: "بند BOM",
   wo_bom_dispense_log: "صرف BOM", wo_production_items: "بند إنتاج",
   wo_item_substages: "مرحلة تصنيع", wo_production_log: "تسجيل إنتاج",
-  wo_substage_log: "تسجيل مرحلة", machines: "مكنة", paint_types: "نوع دهان",
+  wo_substage_log: "تسجيل مرحلة", machines: "آلة", paint_types: "نوع الدهان",
   tools: "أداة", tool_items: "قطعة أداة", custody: "عهدة",
   custody_events: "حركة عهدة", app_users: "مستخدم", app_settings: "إعداد",
 };
 
 const FIELD: Record<string, string> = {
-  name: "الاسم", full_name: "الاسم", email: "الإيميل", notify_email: "إيميل الإشعارات",
+  name: "الاسم", full_name: "الاسم", email: "البريد الإلكتروني", notify_email: "بريد الإشعارات",
   role: "الصلاحية", grade: "الدرجة", route: "خط السير", department: "القسم",
   status: "الحالة", priority: "الأولوية", wo_number: "رقم الأمر", description: "الوصف",
   expected_delivery: "التسليم المتوقع", completion_date: "تاريخ الإتمام",
   created_date: "تاريخ الإنشاء", plan_month: "شهر الخطة",
   qty: "الكمية", quantity: "الكمية", qty_sheet: "الصاج", qty_paint: "الدهان",
-  qty_assembly: "التجميع", qty_done: "المنجز", qty_dispensed: "المنصرف",
+  qty_assembly: "التجميع", qty_done: "المنجز", qty_dispensed: "المصروف",
   open_qty: "المتبقي", item_name: "الصنف", date: "التاريخ", work_date: "تاريخ العمل",
   task: "المهمة", notes: "ملاحظات", note: "ملاحظة", reason: "السبب",
   details: "التفاصيل", permission_type: "نوع الإذن", has_overtime: "عمل إضافي",
   serial_no: "الرقم التسلسلي", is_consumable: "مستهلكة", unit: "الوحدة",
-  active: "مفعّل", chk_client: "استلم العميل", chk_quality: "استلمته الجودة",
-  chk_assembly: "التجميع الكهربي", tech_id: "الفني", wo_id: "أمر الشغل",
+  active: "مفعَّل", chk_client: "استلم العميل", chk_quality: "استلمته الجودة",
+  chk_assembly: "التجميع الكهربي", tech_id: "الفني", wo_id: "أمر العمل",
   tool_id: "الأداة", tool_item_id: "القطعة", file_name: "اسم الملف",
   file_type: "نوع الملف", delivery_date: "تاريخ التسليم", receive_date: "تاريخ الاستلام",
-  paint_type_id: "نوع الدهان", required_painting: "يدخل دهان", sheet_steel: "الخامة",
+  paint_type_id: "نوع الدهان", required_painting: "يحتاج إلى دهان", sheet_steel: "الخامة",
   thickness: "السُمك", part_no: "Part No.", s_no: "S.NO", remark: "Remark",
   status_text: "الحالة",
 };
@@ -227,7 +227,7 @@ export default function ActivityLogClient({
           </div>
           {filtersActive && (
             <button type="button" onClick={resetFilters} className="eg-btn-subtle eg-btn-xs">
-              <X className="size-3" />مسح الفلاتر
+              <X className="size-3" />إزالة عوامل التصفية
             </button>
           )}
         </div>
@@ -247,10 +247,10 @@ export default function ActivityLogClient({
           <div className="eg-card">
             <EmptyState
               icon={logs.length ? SearchX : History}
-              message={logs.length ? "مفيش حركات مطابقة للفلاتر" : "لسه مفيش حركات على النظام"}
-              description={logs.length && filtersActive ? "غيّر الفلاتر أو امسح البحث علشان تشوف باقي الحركات." : undefined}
+              message={logs.length ? "لا توجد حركات مطابقة لعوامل التصفية" : "لا توجد حركات على النظام بعد"}
+              description={logs.length && filtersActive ? "غيّر عوامل التصفية أو أزل البحث لعرض باقي الحركات." : undefined}
               action={filtersActive
-                ? <button type="button" onClick={resetFilters} className="eg-btn-ghost eg-btn-sm">مسح الفلاتر</button>
+                ? <button type="button" onClick={resetFilters} className="eg-btn-ghost eg-btn-sm">إزالة عوامل التصفية</button>
                 : undefined}
             />
           </div>
@@ -293,7 +293,7 @@ export default function ActivityLogClient({
                               )}
                               {l.action === "UPDATE" && diffs.length > 0 && (
                                 <span className="text-[11px] text-subtext">
-                                  <span className="tabular-nums">{diffs.length}</span> حقل اتغيّر
+                                  <span className="tabular-nums">{diffs.length}</span> حقل تغيّر
                                 </span>
                               )}
                             </div>
@@ -350,7 +350,7 @@ export default function ActivityLogClient({
                             )}
 
                             {l.action === "DELETE" && l.old_data && (
-                              <p className="text-xs leading-5 text-subtext">تم حذف السجل بالكامل. اضغط &quot;عرض البيانات الخام&quot; علشان تشوف محتواه.</p>
+                              <p className="text-xs leading-5 text-subtext">تم حذف السجل بالكامل. اضغط &quot;عرض البيانات الخام&quot; لعرض محتواه.</p>
                             )}
 
                             <button type="button" onClick={() => setShowRaw(v => !v)} aria-expanded={showRaw}

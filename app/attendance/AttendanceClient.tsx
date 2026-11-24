@@ -83,7 +83,7 @@ export default function AttendanceClient({
   const [cardBusy, setCardBusy] = useState(false);
 
   const exportWeeklyCard = async () => {
-    if (!cardFrom || !cardTo || cardFrom > cardTo) { toast.error("اختار فترة صحيحة"); return; }
+    if (!cardFrom || !cardTo || cardFrom > cardTo) { toast.error("اختر فترة صحيحة"); return; }
     setCardBusy(true);
     try {
       const [att, perm, ot, asg] = await Promise.all([
@@ -174,8 +174,8 @@ export default function AttendanceClient({
   // لو فيه تعديلات مش محفوظة، نسأل قبل ما نغيّر اليوم أو القسم علشان ماتضيعش
   const confirmDiscard = async () =>
     !dirty || await confirm({
-      title: "فيه تغييرات مش محفوظة",
-      message: "لو كمّلت هتضيع التعديلات اللي ماتحفظتش.",
+      title: "توجد تغييرات غير محفوظة",
+      message: "إذا تابعت ستضيع التعديلات غير المحفوظة.",
       confirmText: "تجاهل التغييرات",
       tone: "primary",
     });
@@ -206,7 +206,7 @@ export default function AttendanceClient({
     const savedAssign: Assignment[] = JSON.parse(assignSnapshot || "[]");
     const assignChanged = JSON.stringify(assignments) !== assignSnapshot;
     if (changed.length === 0 && !assignChanged) {
-      toast.info("مفيش تغييرات تتحفظ");
+      toast.info("لا توجد تغييرات لحفظها");
       return;
     }
 
@@ -233,7 +233,7 @@ export default function AttendanceClient({
     const hiddenCount = notifyLines.length - shownLines.length;
     const notifyDetails = [
       ...shownLines,
-      ...(hiddenCount > 0 ? [{ label: "…", value: `و${hiddenCount} تعديل تاني` }] : []),
+      ...(hiddenCount > 0 ? [{ label: "…", value: `و${hiddenCount} تعديل آخر` }] : []),
     ];
 
     setSaving(true);
@@ -293,7 +293,7 @@ export default function AttendanceClient({
       if (failed?.error) throw new Error(failed.error.message);
     } catch (e) {
       setSaving(false);
-      toast.error((e as Error).message || "حصل خطأ أثناء الحفظ");
+      toast.error((e as Error).message || "حدث خطأ أثناء الحفظ");
       return;
     }
     setSaving(false);
@@ -343,7 +343,7 @@ export default function AttendanceClient({
       .map(t => ({ name: t.name, route: t.route ?? null, dept: t.department ?? null }));
     if (people.length === 0) {
       setPrinting(false);
-      toast.warning("مفيش عمل إضافي محفوظ في التاريخ ده");
+      toast.warning("لا يوجد عمل إضافي محفوظ في هذا التاريخ");
       return;
     }
     try {
@@ -485,7 +485,7 @@ export default function AttendanceClient({
   return (
     <Page width="6xl">
       <PageHeader
-        title="الحضور والإذونات"
+        title="الحضور والأذونات"
         icon={CalendarCheck}
         meta={tab === "daily" && dirty ? <Badge label="تغييرات غير محفوظة" tone="warning" /> : undefined}
         actions={tab === "daily" ? (
@@ -497,7 +497,7 @@ export default function AttendanceClient({
                 <RefreshCw className={cn("size-3.5", loading && "animate-spin")} />
               </button>
             </Tooltip>
-            <Tooltip content="كشف العمل الإضافي للمتسجلين في التاريخ ده" side="bottom">
+            <Tooltip content="كشف العمل الإضافي للمسجلين في هذا التاريخ" side="bottom">
               <button onClick={printOvertimeForm} disabled={printing} className="eg-btn-ghost eg-btn-sm">
                 {printing ? <Spinner className="size-3.5" /> : <Printer className="size-3.5" />}
                 كشف عمل إضافي
@@ -505,7 +505,7 @@ export default function AttendanceClient({
             </Tooltip>
             <button onClick={save} disabled={saving || !dirty || rows.length === 0} className="eg-btn-success eg-btn-sm">
               {saving ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-              {saving ? "جاري الحفظ..." : "حفظ"}
+              {saving ? "جارٍ الحفظ..." : "حفظ"}
             </button>
           </>
         ) : undefined}
@@ -663,7 +663,7 @@ export default function AttendanceClient({
             {/* شريط الشهر */}
             <SectionHeader
               title={`إحصائيات ${monthLabel}`}
-              description="اضغط على أي فني علشان تشوف أيامه في الشهر."
+              description="اضغط على أي فني لعرض أيامه في الشهر."
               actions={
                 <div className="flex items-center gap-2">
                   {canManageGroups && (
@@ -782,7 +782,7 @@ export default function AttendanceClient({
         title={`تعيين ${techById.get(assignTech ?? -1)?.name ?? ""}`} description={`يوم ${date}`} size="md">
         <div className="space-y-3">
           {assignments.filter(a => a.tech_id === assignTech).length === 0 && (
-            <p className="text-xs text-subtext">مفيش تعيينات للفني ده في اليوم ده</p>
+            <p className="text-xs text-subtext">لا توجد تعيينات للفني في هذا اليوم</p>
           )}
           {assignments.filter(a => a.tech_id === assignTech).map(a => {
             const woList = Array.from(new Map(assignableItems.map(i => [i.wo_id, i.wo_number] as const)).entries());
@@ -792,10 +792,10 @@ export default function AttendanceClient({
             return (
               <div key={a.key} className="grid grid-cols-12 gap-2 items-end rounded-lg border border-border/60 p-2">
                 <div className="col-span-4">
-                  <Field label="أمر الشغل">
+                  <Field label="أمر العمل">
                     <select value={a.wo_id ?? ""} className="eg-select"
                       onChange={e => update({ wo_id: e.target.value ? Number(e.target.value) : null, item_id: null })}>
-                      <option value="">— اختار —</option>
+                      <option value="">— اختر —</option>
                       {woList.map(([id, num]) => <option key={id} value={id}>{num}</option>)}
                     </select>
                   </Field>
@@ -804,7 +804,7 @@ export default function AttendanceClient({
                   <Field label="البند">
                     <select value={a.item_id ?? ""} disabled={!a.wo_id} className="eg-select"
                       onChange={e => update({ item_id: e.target.value ? Number(e.target.value) : null })}>
-                      <option value="">— اختار —</option>
+                      <option value="">— اختر —</option>
                       {itemsOfWo.map(i => <option key={i.id} value={i.id}>#{i.item_no} {i.description ?? ""}{i.approved === false ? " (غير معتمد)" : ""}</option>)}
                     </select>
                   </Field>
@@ -825,7 +825,7 @@ export default function AttendanceClient({
           <button type="button"
             onClick={() => setAssignments(prev => [...prev, { key: `n${Date.now()}`, tech_id: assignTech!, wo_id: null, item_id: null, task: "" }])}
             className="eg-btn-ghost eg-btn-sm">+ إضافة تعيين</button>
-          <p className="text-[11px] text-subtext">التعيينات بتتحفظ مع زرار "حفظ" في أعلى الصفحة.</p>
+          <p className="text-[11px] text-subtext">تُحفظ التعيينات مع زر "حفظ" في أعلى الصفحة.</p>
         </div>
       </Modal>
 
@@ -841,11 +841,11 @@ export default function AttendanceClient({
             </Field>
           </div>
           <p className="text-[11px] text-subtext">
-            كل بند = عدد اللي اشتغلوا عليه × 8 ساعات، والإذن بيتخصم، والعمل الإضافي 4 ساعات لكل شخص.
+            كل بند = عدد الأشخاص الذين عملوا عليه × 8 ساعات، ويُخصم الإذن، والعمل الإضافي 4 ساعات لكل شخص.
           </p>
           <button type="button" onClick={exportWeeklyCard} disabled={cardBusy} className="eg-btn-primary w-full justify-center">
             {cardBusy ? <Spinner className="size-3.5" /> : <Printer className="size-3.5" />}
-            {cardBusy ? "جاري التحضير..." : "تحميل الكارت"}
+            {cardBusy ? "جارٍ التحضير..." : "تحميل الكارت"}
           </button>
         </div>
       </Modal>
@@ -913,21 +913,21 @@ function GroupsManager({
     if (!name.trim() || !activeDept) return;
     const done = await run(supabase.from("department_groups").insert({
       department: activeDept, name: name.trim(), supervisor_id: sup ? Number(sup) : null,
-    }), "اتضافت المجموعة");
+    }), "أُضيفت المجموعة");
     if (done) { setName(""); setSup(""); }
   };
   const remove = async (g: GroupRow) => {
     const ok = await confirm({
       title: `حذف ${g.name}؟`,
-      message: "الأعضاء هيرجعوا \"بدون مجموعة\"، وسجلات الحضور مش هتتأثر.",
+      message: "سيعود الأعضاء \"بدون مجموعة\"، ولن تتأثر سجلات الحضور.",
       tone: "danger", confirmText: "حذف",
     });
-    if (ok) run(supabase.from("department_groups").delete().eq("id", g.id), "اتحذفت المجموعة");
+    if (ok) run(supabase.from("department_groups").delete().eq("id", g.id), "حُذفت المجموعة");
   };
 
   return (
     <Modal open={open} onClose={onClose} title="إدارة المجموعات"
-      description="كل قسم بيتقسم لمجموعات: مشرف + أعضاء من الفنيين أو المساعدين" size="lg">
+      description="يُقسَّم كل قسم إلى مجموعات: مشرف وأعضاء من الفنيين أو المساعدين" size="lg">
       <div className="space-y-4">
         {depts.length > 1 && (
           <ChipRow>
@@ -952,12 +952,12 @@ function GroupsManager({
             </button>
           </div>
           {supervisors.length === 0 && (
-            <p className="mt-2 text-[11px] text-subtext">مفيش حد بدرجة &quot;مشرف&quot; في القسم ده، غيّر درجته من صفحة الفنيين.</p>
+            <p className="mt-2 text-[11px] text-subtext">لا يوجد فني بدرجة &quot;مشرف&quot; في هذا القسم، غيّر درجته من صفحة الفنيين.</p>
           )}
         </div>
 
         {deptGroups.length === 0 ? (
-          <p className="py-3 text-center text-xs text-subtext">مفيش مجموعات في القسم ده لسه</p>
+          <p className="py-3 text-center text-xs text-subtext">لا توجد مجموعات في هذا القسم بعد</p>
         ) : deptGroups.map(g => {
           const members = groupMembers.filter(m => m.group_id === g.id).map(m => nameOf.get(m.tech_id)).filter((t): t is Technician => !!t);
           return (
@@ -977,7 +977,7 @@ function GroupsManager({
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                {members.length === 0 && <span className="text-[11px] text-subtext">مفيش أعضاء</span>}
+                {members.length === 0 && <span className="text-[11px] text-subtext">لا يوجد أعضاء</span>}
                 {members.map(t => (
                   <span key={t.id} className="eg-chip inline-flex items-center gap-1.5">
                     {t.name}
@@ -994,7 +994,7 @@ function GroupsManager({
               <select value="" disabled={busy || freeMembers.length === 0} aria-label={`إضافة عضو لـ ${g.name}`} className="eg-select eg-input-sm w-full sm:w-64"
                 onChange={e => e.target.value && run(supabase.from("department_group_members")
                   .insert({ group_id: g.id, tech_id: Number(e.target.value) }))}>
-                <option value="">{freeMembers.length ? "+ إضافة عضو" : "كل الفنيين والمساعدين متوزعين"}</option>
+                <option value="">{freeMembers.length ? "+ إضافة عضو" : "تم توزيع جميع الفنيين والمساعدين"}</option>
                 {freeMembers.map(t => <option key={t.id} value={t.id}>{t.name} ({t.grade})</option>)}
               </select>
             </div>

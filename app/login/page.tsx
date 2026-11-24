@@ -19,9 +19,9 @@ const toLoginEmail = (input: string) => {
 const loginError = (message: string) => {
   const m = message.toLowerCase();
   if (m.includes("invalid login credentials")) return "اسم المستخدم أو كلمة المرور غير صحيحة";
-  if (m.includes("email not confirmed")) return "الحساب ده لسه ماتأكدش من الإيميل";
-  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كتير ورا بعض، استنى شوية وجرّب تاني";
-  if (m.includes("fetch") || m.includes("network")) return "مفيش اتصال بالسيرفر، اتأكد من الإنترنت";
+  if (m.includes("email not confirmed")) return "لم يتم تأكيد البريد الإلكتروني لهذا الحساب بعد";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات متتالية كثيرة، يرجى الانتظار قليلاً ثم المحاولة مرة أخرى";
+  if (m.includes("fetch") || m.includes("network")) return "لا يوجد اتصال بالخادم، تحقّق من الاتصال بالإنترنت";
   return message;
 };
 
@@ -59,7 +59,7 @@ export default function LoginPage() {
 
         <div className="eg-card !p-6 shadow-pop">
           <h2 className="text-base font-semibold text-text">تسجيل الدخول</h2>
-          <p className="mt-0.5 text-xs text-subtext">ادخل باسم المستخدم وكلمة المرور الخاصين بيك.</p>
+          <p className="mt-0.5 text-xs text-subtext">أدخل اسم المستخدم وكلمة المرور الخاصة بك.</p>
 
           <form onSubmit={handleLogin} className="mt-5 space-y-4">
             <div>
@@ -88,7 +88,7 @@ export default function LoginPage() {
             <FormError>{error}</FormError>
             <button type="submit" disabled={loading} className="eg-btn-primary w-full">
               {loading ? <Spinner /> : <LogIn className="size-4" />}
-              {loading ? "جاري الدخول..." : "دخول"}
+              {loading ? "جارٍ الدخول..." : "دخول"}
             </button>
           </form>
         </div>

@@ -68,7 +68,7 @@ export default function TotalBomClient({
       });
       return next;
     });
-    flash(true, `اتلصق ${lines.length} سطر`);
+    flash(true, `تم لصق ${lines.length} سطر`);
   };
 
   const save = async () => {
@@ -83,7 +83,7 @@ export default function TotalBomClient({
         part_no: r.part_no.trim() || null,
         remark: r.remark.trim() || null,
       }));
-    if (payload.length === 0) { toast.warning("اكتب سطر واحد على الأقل"); return; }
+    if (payload.length === 0) { toast.warning("أدخل سطراً واحداً على الأقل"); return; }
 
     setSaving(true);
     const { data, error } = await supabase.rpc("set_total_bom", { p_wo_id: wo.id, p_rows: payload });
@@ -95,7 +95,7 @@ export default function TotalBomClient({
     setSaving(false);
     setSaved((fresh ?? []) as SavedRow[]);
     setRows([{ ...EMPTY }]);
-    flash(true, `تم حفظ Total BOM (${(data as { rows: number }).rows} سطر) — مقفول`);
+    flash(true, `تم حفظ Total BOM (${(data as { rows: number }).rows} سطر) — مغلق`);
   };
 
   return (
@@ -105,8 +105,8 @@ export default function TotalBomClient({
         icon={FileSpreadsheet}
         title="Total BOM"
         meta={locked && (
-          <Badge label="مقفول" tone="neutral" dot={false}>
-            <Lock className="size-3" />مقفول
+          <Badge label="مغلق" tone="neutral" dot={false}>
+            <Lock className="size-3" />مغلق
           </Badge>
         )}
         subtitle={<>
@@ -123,7 +123,7 @@ export default function TotalBomClient({
               className="px-4 py-3 sm:px-5"
               title="البنود"
               icon={ListChecks}
-              description={<span className="tabular-nums">{saved.length} سطر · مقفول</span>}
+              description={<span className="tabular-nums">{saved.length} سطر · مغلق</span>}
             />
             <div className="overflow-x-auto border-t border-border/60">
               <table className="eg-table eg-table-compact min-w-[520px]">
@@ -158,7 +158,7 @@ export default function TotalBomClient({
               icon={FileSpreadsheet}
               compact={canWrite}
               message="لم يُكتب Total BOM لهذا الأمر بعد"
-              description={canWrite ? "اكتبه من الجدول اللي تحت، أو الصق جدول كامل من Excel." : "بيكتبه مكتب التصميم أو المدير."}
+              description={canWrite ? "اكتبه من الجدول أدناه، أو الصق جدولاً كاملاً من Excel." : "يكتبه مكتب التصميم أو المدير."}
             />
           </div>
         )}
@@ -169,11 +169,11 @@ export default function TotalBomClient({
             <SectionHeader
               title="كتابة Total BOM"
               icon={PenLine}
-              description="تقدر تلصق جدول كامل من Excel في أي خانة"
+              description="يمكنك لصق جدول كامل من Excel في أي خانة"
             />
             <p className="flex items-start gap-2 rounded-lg border border-warning/25 bg-warning/[0.06] px-3 py-2 text-xs leading-5 text-warning">
               <Lock className="mt-0.5 size-3.5 shrink-0" />
-              بعد الحفظ هيتقفل نهائياً
+              بعد الحفظ يُغلق نهائياً
             </p>
 
             <div className="space-y-2">
@@ -223,7 +223,7 @@ export default function TotalBomClient({
               </button>
               <button type="button" onClick={save} disabled={saving || !rows.some(r => r.description.trim())} className="eg-btn-success eg-btn-sm">
                 {saving ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-                {saving ? "جاري الحفظ..." : "حفظ Total BOM"}
+                {saving ? "جارٍ الحفظ..." : "حفظ Total BOM"}
               </button>
             </div>
           </section>

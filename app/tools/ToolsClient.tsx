@@ -104,13 +104,13 @@ export default function ToolsClient({
   const submitIssue = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!selected || issueBusy) return;
-    if (!issueTechId) { setIssueError("اختار الفني"); return; }
+    if (!issueTechId) { setIssueError("اختر الفني"); return; }
     const consumable = selected.is_consumable;
     if (consumable && !(parseFloat(issueQty) > 0)) { setIssueError("أدخل كمية صحيحة"); return; }
     if (consumable && parseFloat(issueQty) > selected.stock_qty) {
-      setIssueError(`المتاح في المخزن ${selected.stock_qty} ${selected.unit} بس`); return;
+      setIssueError(`المتاح في المخزن ${selected.stock_qty} ${selected.unit} فقط`); return;
     }
-    if (!consumable && issueSerials.length === 0) { setIssueError("اختار قطعة واحدة على الأقل"); return; }
+    if (!consumable && issueSerials.length === 0) { setIssueError("اختر قطعة واحدة على الأقل"); return; }
     setIssueBusy(true); setIssueError("");
     const { data, error: e2 } = await supabase.rpc("issue_custody", {
       p_tech_id: Number(issueTechId),
@@ -159,7 +159,7 @@ export default function ToolsClient({
       department: form.department || null,
     }).select("*").single();
     setSaving(false);
-    if (e) { setError(e.message.includes("unique") ? "الأداة دي موجودة قبل كده لنفس القسم" : e.message); return; }
+    if (e) { setError(e.message.includes("unique") ? "هذه الأداة موجودة مسبقاً لنفس القسم" : e.message); return; }
     setTools(prev => [...prev, data as Tool].sort((a, b) => a.name.localeCompare(b.name)));
     setSelectedId(data.id);
     setAddOpen(false); setForm(EMPTY_FORM);
@@ -180,7 +180,7 @@ export default function ToolsClient({
     if (e) { flash(false, e.message); return; }
     setTools(prev => prev.map(t => t.id === selected.id ? { ...t, stock_qty: Number(data) } : t));
     setStockAdd("");
-    flash(true, `اتضافت ${qty} ${selected.unit} للمخزن`);
+    flash(true, `أُضيفت ${qty} ${selected.unit} إلى المخزن`);
   };
 
   /* ─────────── إدارة التصنيفات ─────────── */
@@ -193,7 +193,7 @@ export default function ToolsClient({
     const clean = name.trim();
     if (!clean) return null;
     const { data, error: e } = await supabase.from("tool_categories").insert({ name: clean }).select("id, name").single();
-    if (e) { flash(false, e.message.includes("unique") ? "التصنيف ده موجود قبل كده" : e.message); return null; }
+    if (e) { flash(false, e.message.includes("unique") ? "هذا التصنيف موجود مسبقاً" : e.message); return null; }
     const cat = data as Category;
     setCategories(prev => [...prev, cat].sort((a, b) => a.name.localeCompare(b.name, "ar")));
     return cat;
@@ -204,7 +204,7 @@ export default function ToolsClient({
     setCatBusy(true);
     const cat = await createCategory(newCat);
     setCatBusy(false);
-    if (cat) { setNewCat(""); flash(true, `اتضاف تصنيف ${cat.name}`); }
+    if (cat) { setNewCat(""); flash(true, `أُضيف تصنيف ${cat.name}`); }
   };
 
   const saveCategoryName = async () => {
@@ -214,11 +214,11 @@ export default function ToolsClient({
     setCatBusy(true);
     const { error: e } = await supabase.from("tool_categories").update({ name: clean }).eq("id", editCat.id);
     setCatBusy(false);
-    if (e) { flash(false, e.message.includes("unique") ? "الاسم ده مستخدم قبل كده" : e.message); return; }
+    if (e) { flash(false, e.message.includes("unique") ? "هذا الاسم مستخدم مسبقاً" : e.message); return; }
     setCategories(prev => prev.map(c => c.id === editCat.id ? { ...c, name: clean } : c)
       .sort((a, b) => a.name.localeCompare(b.name, "ar")));
     setEditCat(null);
-    flash(true, "اتعدّل اسم التصنيف");
+    flash(true, "عُدِّل اسم التصنيف");
   };
 
   const deleteCategory = async (c: Category) => {
@@ -230,7 +230,7 @@ export default function ToolsClient({
     setCategories(prev => prev.filter(x => x.id !== c.id));
     setTools(prev => prev.map(t => t.category_id === c.id ? { ...t, category_id: null } : t));
     if (catFilter === String(c.id)) setCatFilter("الكل");
-    flash(true, `اتحذف تصنيف ${c.name}`);
+    flash(true, `حُذف تصنيف ${c.name}`);
   };
 
   /* ─────────── تفعيل / تعطيل ─────────── */
@@ -307,7 +307,7 @@ export default function ToolsClient({
                           <div className="flex items-center justify-between gap-2">
                             <span className={cn("truncate text-sm font-medium text-text", !t.active && "opacity-50")}>{t.name}</span>
                             <span className="flex shrink-0 items-center gap-1.5">
-                              {!t.active && <Badge label="متعطلة" tone="danger" dot={false} />}
+                              {!t.active && <Badge label="معطَّلة" tone="danger" dot={false} />}
                               <TypeBadge consumable={t.is_consumable} className={cn(!t.active && "opacity-50")} />
                             </span>
                           </div>
@@ -330,7 +330,7 @@ export default function ToolsClient({
                 <EmptyState
                   compact
                   icon={Hammer}
-                  message={tools.length ? "مفيش أدوات مطابقة للبحث" : "مفيش أدوات"}
+                  message={tools.length ? "لا توجد أدوات مطابقة للبحث" : "لا توجد أدوات"}
                   action={search
                     ? <button onClick={() => setSearch("")} className="eg-btn-ghost eg-btn-sm">مسح البحث</button>
                     : newToolButton}
@@ -349,10 +349,10 @@ export default function ToolsClient({
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-base font-bold leading-7 text-text">{selected.name}</h2>
                         <TypeBadge consumable={selected.is_consumable} />
-                        {!selected.active && <Badge label="متعطلة" tone="danger" dot={false} />}
+                        {!selected.active && <Badge label="معطَّلة" tone="danger" dot={false} />}
                       </div>
                       <p className="mt-0.5 text-xs leading-5 text-subtext">
-                        {selected.is_consumable ? "أداة مستهلكة — بتتصرف بالكمية" : "أداة قابلة لإعادة الاستخدام — كل قطعة برقم تسلسلي"}
+                        {selected.is_consumable ? "أداة مستهلكة — تُصرف بالكمية" : "أداة قابلة لإعادة الاستخدام — كل قطعة برقم تسلسلي"}
                         {" · "}{selected.department ? `قسم ${selected.department}` : "كل الأقسام"}
                         {catName(selected.category_id) ? ` · ${catName(selected.category_id)}` : ""}
                       </p>
@@ -387,7 +387,7 @@ export default function ToolsClient({
                       </div>
                       <div className="flex items-center gap-2">
                         <input type="number" min="0" step="any" value={stockAdd} onChange={e => setStockAdd(e.target.value)}
-                          aria-label="الكمية اللي هتتضاف للمخزن" placeholder="الكمية" className="eg-input eg-input-sm w-28" />
+                          aria-label="الكمية التي ستُضاف إلى المخزن" placeholder="الكمية" className="eg-input eg-input-sm w-28" />
                         <button type="button" onClick={addStock} disabled={stockBusy || !(parseFloat(stockAdd) > 0)}
                           className="eg-btn-primary eg-btn-sm">
                           {stockBusy ? <Spinner className="size-3.5" /> : <Plus className="size-3.5" />}إضافة للمخزن
@@ -403,7 +403,7 @@ export default function ToolsClient({
                       <div className="text-sm font-bold text-text">مع الفنيين</div>
                       <div className="text-[11px] text-subtext">
                         {selected.is_consumable
-                          ? `مصروف لسه مع الفنيين: ${holdersOf(selected.id).reduce((a, h) => a + h.open_qty, 0)} ${selected.unit}`
+                          ? `ما زال مصروفاً مع الفنيين: ${holdersOf(selected.id).reduce((a, h) => a + h.open_qty, 0)} ${selected.unit}`
                           : `${holdersOf(selected.id).length} قطعة مع الفنيين · متاح ${sel["متاح"] ?? 0}`}
                       </div>
                     </div>
@@ -437,7 +437,7 @@ export default function ToolsClient({
                       </table>
                     </div>
                   ) : (
-                    <EmptyState compact icon={PackageOpen} message="مفيش حد معاه الأداة دي دلوقتي" />
+                    <EmptyState compact icon={PackageOpen} message="لا يوجد فني معه هذه الأداة حالياً" />
                   )}
                 </div>
 
@@ -463,15 +463,15 @@ export default function ToolsClient({
                         </table>
                       </div>
                     ) : (
-                      <EmptyState compact icon={Boxes} message="لسه مفيش قطع مسجلة لهذه الأداة" />
+                      <EmptyState compact icon={Boxes} message="لا توجد قطع مسجلة لهذه الأداة بعد" />
                     )}
                   </div>
                 )}
               </div>
             ) : (
               <div className="eg-card">
-                <EmptyState icon={MousePointerClick} message="اختار أداة من القائمة"
-                  description="هتظهر هنا بيانات الأداة وحالة قطعها." />
+                <EmptyState icon={MousePointerClick} message="اختر أداة من القائمة"
+                  description="ستظهر هنا بيانات الأداة وحالة قطعها." />
               </div>
             )}
           </div>
@@ -490,7 +490,7 @@ export default function ToolsClient({
             </button>
           </div>
           {categories.length === 0 ? (
-            <EmptyState compact icon={Boxes} message="مفيش تصنيفات لسه" />
+            <EmptyState compact icon={Boxes} message="لا توجد تصنيفات بعد" />
           ) : (
             <ul className="divide-y divide-border/50 rounded-lg border border-border/60">
               {categories.map(c => (
@@ -517,7 +517,7 @@ export default function ToolsClient({
               ))}
             </ul>
           )}
-          <p className="text-[11px] text-subtext">لو حذفت تصنيف، الأدوات اللي فيه بتفضل من غير تصنيف.</p>
+          <p className="text-[11px] text-subtext">عند حذف التصنيف، تبقى الأدوات التي فيه بدون تصنيف.</p>
         </div>
       </Modal>
 
@@ -526,7 +526,7 @@ export default function ToolsClient({
         <form onSubmit={submitIssue} className="space-y-4">
           <Field label="الفني" required htmlFor="issue-tech">
             <select id="issue-tech" value={issueTechId} onChange={e => setIssueTechId(e.target.value)} className="eg-select">
-              <option value="">— اختار —</option>
+              <option value="">— اختر —</option>
               {technicians.map(t => (
                 <option key={t.id} value={t.id}>{t.name}{t.department ? ` · ${t.department}` : ""}</option>
               ))}
@@ -539,7 +539,7 @@ export default function ToolsClient({
                 onChange={e => setIssueQty(e.target.value)} className="eg-input" />
             </Field>
           ) : (
-            <Field label="القطع المتاحة" required hint="اختار القطع اللي هتتصرف">
+            <Field label="القطع المتاحة" required hint="اختر القطع التي سيتم صرفها">
               {selected && itemsOf(selected.id).filter(i => i.status === "متاح").length ? (
                 <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-border/60 p-2">
                   {itemsOf(selected.id).filter(i => i.status === "متاح").map(i => (
@@ -550,7 +550,7 @@ export default function ToolsClient({
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-subtext">مفيش قطع متاحة للصرف</p>
+                <p className="text-xs text-subtext">لا توجد قطع متاحة للصرف</p>
               )}
             </Field>
           )}
@@ -562,7 +562,7 @@ export default function ToolsClient({
           <FormError>{issueError}</FormError>
           <button type="submit" disabled={issueBusy} className="eg-btn-primary w-full justify-center">
             {issueBusy && <Spinner className="size-3.5" />}
-            {issueBusy ? "جاري الصرف..." : "تأكيد الصرف"}
+            {issueBusy ? "جارٍ الصرف..." : "تأكيد الصرف"}
           </button>
         </form>
       </Modal>
@@ -572,7 +572,7 @@ export default function ToolsClient({
         <form onSubmit={addTool} className="space-y-4">
           <Field label="اسم الأداة" required>
             <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-              className="eg-input" placeholder="مثال: شاكوش 500 جم" autoFocus />
+              className="eg-input" placeholder="مثال: مطرقة 500 غرام" autoFocus />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="التصنيف">
@@ -632,7 +632,7 @@ export default function ToolsClient({
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.name.trim()} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ الأداة"}
+            {saving ? "جارٍ الحفظ..." : "حفظ الأداة"}
           </button>
         </form>
       </Modal>

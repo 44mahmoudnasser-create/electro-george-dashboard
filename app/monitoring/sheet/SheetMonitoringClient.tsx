@@ -26,7 +26,7 @@ type View = "total" | Stage;
 const STAGES: { key: Stage; label: string }[] = [
   { key: "punch", label: "البنش" },
   { key: "cut",   label: "المقص" },
-  { key: "bend",  label: "التني" },
+  { key: "bend",  label: "الثني" },
   { key: "weld",  label: "اللحام" },
 ];
 const STAGE_LABEL = Object.fromEntries(STAGES.map(s => [s.key, s.label])) as Record<Stage, string>;
@@ -242,7 +242,7 @@ export default function SheetMonitoringClient({
     const q = parseFloat(logQty);
     if (!q || q <= 0) { setLogError("أدخل كمية صحيحة"); return; }
     if (q > logAvailable) { setLogError(`الكمية أكبر من المتاح (${fmt(logAvailable)})`); return; }
-    if (machineRequired && !logMachineId) { setLogError("اختيار المكنة إجباري"); return; }
+    if (machineRequired && !logMachineId) { setLogError("اختيار الآلة إجباري"); return; }
     setLogging(true); setLogError("");
     const machineId = logMachineId ? parseInt(logMachineId) : null;
     const note = logNote.trim() || null;
@@ -313,7 +313,7 @@ export default function SheetMonitoringClient({
 
   const runBulk = async () => {
     if (bulkPlan.length === 0 || bulkBusy) return;
-    if (machineRequired && !bulkMachine) { toast.error("اختيار المكنة إجباري"); return; }
+    if (machineRequired && !bulkMachine) { toast.error("اختيار الآلة إجباري"); return; }
     setBulkBusy(true);
     const machineId = bulkMachine ? Number(bulkMachine) : null;
     let done = 0;
@@ -378,7 +378,7 @@ export default function SheetMonitoringClient({
     }
     setRouteSaving(false);
     if (res.skipped.length) {
-      setRouteMsg(`اتحدد المسار لـ ${res.updated.length} بند. ${res.skipped.length} بند اتسابوا لأنهم بدأ التسجيل عليهم: ${res.skipped.map(s => s.description).join("، ")}`);
+      setRouteMsg(`تم تحديد المسار لـ ${res.updated.length} بند. ${res.skipped.length} بند لم يتغير مساره لأن التسجيل بدأ عليه: ${res.skipped.map(s => s.description).join("، ")}`);
     } else {
       setRouteTargets(null);
       toast.success("تم حفظ المسار");
@@ -404,7 +404,7 @@ export default function SheetMonitoringClient({
     if (error) { toast.error(error.message); return; }
     setMachines(prev => [...prev, data as Machine].sort((a, b) => a.name.localeCompare(b.name)));
     setNewMachineName(""); setNewMachineStage("");
-    toast.success("تمت إضافة المكنة");
+    toast.success("تمت إضافة الآلة");
   };
 
   const updateMachine = async (m: Machine, patch: Partial<Machine>) => {
@@ -447,7 +447,7 @@ export default function SheetMonitoringClient({
   const routeSingle = routeTargets && routeTargets.length === 1 ? items.find(it => it.id === routeTargets[0]) : undefined;
 
   const emptyAction = filtersActive
-    ? <button type="button" onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">مسح الفلاتر</button>
+    ? <button type="button" onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">إزالة عوامل التصفية</button>
     : view !== "total" && !showWaiting && stats.perStage[view].waiting > 0
       ? (
         <button type="button" onClick={() => setShowWaiting(true)} className="eg-btn-ghost eg-btn-sm">
@@ -462,10 +462,10 @@ export default function SheetMonitoringClient({
         title="متابعة قسم الصاج"
         icon={Scissors}
         meta={<LiveBadge live={live} hint={live ? "متصل — التحديث لحظي" : "غير متصل بالتحديث اللحظي"} />}
-        subtitle="بنش ← مقص ← تني ← لحام — كل مرحلة بتشتغل على اللي خلص من المرحلة اللي قبلها"
+        subtitle="بنش ← مقص ← ثني ← لحام — كل مرحلة تعمل على ما أُنجز في المرحلة السابقة لها"
         actions={
           <button type="button" onClick={() => setMachinesOpen(true)} className="eg-btn-ghost eg-btn-sm">
-            <Settings className="size-3.5" />إدارة المكن
+            <Settings className="size-3.5" />إدارة الآلات
           </button>
         }
       />
@@ -474,7 +474,7 @@ export default function SheetMonitoringClient({
         {newItemsPending && (
           <div role="status" className="eg-card flex animate-fade-in flex-wrap items-center gap-3 border-accent/40 bg-accent/[0.04] !py-3">
             <Info className="size-4 shrink-0 text-accent" />
-            <span className="min-w-0 flex-1 text-sm text-text">فيه بنود جديدة اتضافت لقائمة الإنتاج</span>
+            <span className="min-w-0 flex-1 text-sm text-text">توجد بنود جديدة أُضيفت إلى قائمة الإنتاج</span>
             <button type="button" onClick={() => window.location.reload()} className="eg-btn-primary eg-btn-sm">
               <RefreshCw className="size-3.5" />تحديث
             </button>
@@ -499,12 +499,12 @@ export default function SheetMonitoringClient({
             const st = stats.perStage[s.key];
             return (
               <StageCard key={s.key} active={view === s.key} onClick={() => setView(s.key)}
-                title={s.label} main={st.available} mainLabel="قطعة جاهزة للشغل"
+                title={s.label} main={st.available} mainLabel="قطعة جاهزة للعمل"
                 sub={`${st.items} بند`}
                 extra={st.waiting > 0 ? (
                   <span className="inline-flex items-center gap-1 text-subtext">
                     <Hourglass className="size-3" />
-                    <span className="tabular-nums">{fmt(st.waiting)}</span> منتظرة مرحلة سابقة
+                    <span className="tabular-nums">{fmt(st.waiting)}</span> بانتظار مرحلة سابقة
                   </span>
                 ) : null}
               />
@@ -517,7 +517,7 @@ export default function SheetMonitoringClient({
           <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2.5">
             <SearchInput value={search} onChange={setSearch} placeholder="بحث بالوصف أو رقم القطعة أو الأمر" className="w-full sm:w-64" />
             <select value={woFilter} onChange={e => setWoFilter(e.target.value)}
-              aria-label="أمر الشغل" title="أمر الشغل" className="eg-select eg-input-sm w-36">
+              aria-label="أمر العمل" title="أمر العمل" className="eg-select eg-input-sm w-36">
               <option value="الكل">كل الأوامر</option>
               {woOptions.map(w => <option key={w} value={w}>{w}</option>)}
             </select>
@@ -557,7 +557,7 @@ export default function SheetMonitoringClient({
                       <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} aria-label="تحديد الكل"
                         ref={el => { if (el) el.indeterminate = someVisibleSelected && !allVisibleSelected; }} />
                     </th>
-                    <th className="w-40">أمر الشغل</th>
+                    <th className="w-40">أمر العمل</th>
                     <th>الوصف</th>
                     <th className="w-28">Part No.</th>
                     <th className="w-24">الخامة</th>
@@ -631,7 +631,7 @@ export default function SheetMonitoringClient({
                                     تسجيل {STAGE_LABEL[view]}
                                   </button>
                                 ) : route.length === 0 ? (
-                                  <Tooltip content="بند بدون مسار — بيتسجل على الإجمالي مباشرة">
+                                  <Tooltip content="بند بدون مسار — يُسجَّل على الإجمالي مباشرةً">
                                     <button type="button" onClick={() => openLog({ item: it, mode: "direct" })} className="eg-btn-ghost eg-btn-xs">
                                       تسجيل مباشر
                                     </button>
@@ -656,7 +656,7 @@ export default function SheetMonitoringClient({
             </div>
           ) : (
             <EmptyState
-              message={view === "total" ? "لا توجد بنود متبقية مطابقة للفلتر" : `مفيش شغل جاهز في ${viewLabel} دلوقتي`}
+              message={view === "total" ? "لا توجد بنود متبقية مطابقة لعوامل التصفية" : `لا يوجد عمل جاهز في ${viewLabel} حالياً`}
               action={emptyAction}
             />
           )}
@@ -685,7 +685,7 @@ export default function SheetMonitoringClient({
       <Modal open={bulkOpen} onClose={() => setBulkOpen(false)} title={view === "total" ? "تسجيل الكل — صاج" : `تسجيل الكل — ${STAGE_LABEL[view as Stage]}`}>
         <div className="space-y-4">
           <div className="space-y-2 rounded-lg border border-border/70 bg-card2/60 p-3 text-xs">
-            <p className="text-text">هيتسجلوا كامل المتاح لكل بند متحدد:</p>
+            <p className="text-text">سيُسجَّل كامل المتاح لكل بند محدد:</p>
             <ul className="max-h-48 space-y-1 overflow-y-auto">
               {bulkPlan.map(p => (
                 <li key={p.item.id} className="flex items-center justify-between gap-2">
@@ -698,11 +698,11 @@ export default function SheetMonitoringClient({
               إجمالي: <span className="font-bold tabular-nums text-text">{fmt(bulkPlan.reduce((a, p) => a + p.qty, 0))}</span> قطعة في {bulkPlan.length} بند
             </p>
             {skippedBulk > 0 && (
-              <p className="text-warning">{skippedBulk} بند متحدد مالوش كمية متاحة للتسجيل، مش هيتسجلوا.</p>
+              <p className="text-warning">{skippedBulk} بند محدد ليس له كمية متاحة للتسجيل، ولن يُسجَّل.</p>
             )}
           </div>
           {bulkMachines.length > 0 && (
-            <Field label="المكنة" required={machineRequired} htmlFor="sheet-bulk-machine">
+            <Field label="الآلة" required={machineRequired} htmlFor="sheet-bulk-machine">
               <select id="sheet-bulk-machine" value={bulkMachine} onChange={e => setBulkMachine(e.target.value)} className="eg-select">
                 <option value="">— بدون تحديد —</option>
                 {bulkMachines.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -710,7 +710,7 @@ export default function SheetMonitoringClient({
             </Field>
           )}
           <button type="button" onClick={runBulk} disabled={bulkBusy || bulkPlan.length === 0} className="eg-btn-success w-full justify-center">
-            {bulkBusy ? "جاري التسجيل..." : "تأكيد التسجيل"}
+            {bulkBusy ? "جارٍ التسجيل..." : "تأكيد التسجيل"}
           </button>
         </div>
       </Modal>
@@ -723,7 +723,7 @@ export default function SheetMonitoringClient({
             <div className="space-y-2.5 rounded-lg border border-border/70 bg-card2/60 p-3">
               <p className="text-sm font-medium leading-6 text-text">{logTarget.item.description}</p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-subtext">
-                <span>أمر الشغل: <span className="font-mono text-text">{getWO(logTarget.item)?.wo_number ?? "—"}</span></span>
+                <span>أمر العمل: <span className="font-mono text-text">{getWO(logTarget.item)?.wo_number ?? "—"}</span></span>
                 <span>المطلوب: <span className="tabular-nums text-text">{fmt(logTarget.item.qty)}</span></span>
                 <span>المتاح للتسجيل: <b className="tabular-nums text-warning">{fmt(logAvailable)}</b></span>
               </div>
@@ -734,7 +734,7 @@ export default function SheetMonitoringClient({
               {logTarget.mode === "stage" && routeOf(logTarget.item)[routeOf(logTarget.item).length - 1] === logTarget.stage && (
                 <p className="flex items-start gap-1.5 text-[11px] leading-5 text-success">
                   <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" />
-                  دي آخر مرحلة في المسار — الكمية هتتضاف لإجمالي الصاج وتتاح للدهان.
+                  هذه آخر مرحلة في المسار — ستُضاف الكمية إلى إجمالي الصاج وتصبح متاحة للدهان.
                 </p>
               )}
             </div>
@@ -749,9 +749,9 @@ export default function SheetMonitoringClient({
               </div>
             </Field>
 
-            <Field label="المكنة" required={machineRequired} htmlFor="sheet-log-machine"
+            <Field label="الآلة" required={machineRequired} htmlFor="sheet-log-machine"
               hint={machinesForLog.length === 0
-                ? `مفيش مكن مسجلة ${logTarget.mode === "stage" ? `لمرحلة ${STAGE_LABEL[logTarget.stage]}` : "لقسم الصاج"} — أضفها من «إدارة المكن»`
+                ? `لا توجد آلات مسجلة ${logTarget.mode === "stage" ? `لمرحلة ${STAGE_LABEL[logTarget.stage]}` : "لقسم الصاج"} — أضفها من «إدارة الآلات»`
                 : undefined}>
               <select id="sheet-log-machine" value={logMachineId} onChange={e => setLogMachineId(e.target.value)} className="eg-select">
                 <option value="">— بدون تحديد —</option>
@@ -766,7 +766,7 @@ export default function SheetMonitoringClient({
             <FormError>{logError}</FormError>
             <button type="submit" disabled={logging || !logQty} className="eg-btn-success w-full">
               {logging ? <Spinner /> : <Check className="size-4" />}
-              {logging ? "جاري التسجيل..." : "تأكيد التسجيل"}
+              {logging ? "جارٍ التسجيل..." : "تأكيد التسجيل"}
             </button>
           </form>
         )}
@@ -777,7 +777,7 @@ export default function SheetMonitoringClient({
         title={routeTargets && routeTargets.length > 1 ? `مسار ${routeTargets.length} بند` : "مسار التصنيع"}
         description={routeSingle?.description}>
         <form noValidate onSubmit={saveRoute} className="space-y-4">
-          <p className="text-xs leading-5 text-subtext">اختار المراحل اللي البند هيعدي عليها. الترتيب ثابت: بنش ← مقص ← تني ← لحام.</p>
+          <p className="text-xs leading-5 text-subtext">اختر المراحل التي سيمر عليها البند. الترتيب ثابت: بنش ← مقص ← ثني ← لحام.</p>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-1.5">
             {STAGES.map((s, i) => {
@@ -815,7 +815,7 @@ export default function SheetMonitoringClient({
 
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-subtext">
             <Lock className="mt-0.5 size-3 shrink-0 text-muted" />
-            بعد أول تسجيل على أي مرحلة، المسار بيتقفل علشان الأرقام متتلخبطش.
+            بعد أول تسجيل على أي مرحلة، يُقفل المسار حتى لا تختلط الأرقام.
           </p>
 
           {routeMsg && (
@@ -827,20 +827,20 @@ export default function SheetMonitoringClient({
 
           <button type="submit" disabled={routeSaving} className="eg-btn-primary w-full">
             {routeSaving ? <Spinner /> : <Route className="size-4" />}
-            {routeSaving ? "جاري الحفظ..." : "حفظ المسار"}
+            {routeSaving ? "جارٍ الحفظ..." : "حفظ المسار"}
           </button>
         </form>
       </Modal>
 
       {/* ── مودال المكن ── */}
-      <Modal open={machinesOpen} onClose={() => setMachinesOpen(false)} title="إدارة مكن الصاج">
+      <Modal open={machinesOpen} onClose={() => setMachinesOpen(false)} title="إدارة آلات الصاج">
         <div className="space-y-4">
           <form onSubmit={addMachine} className="flex flex-col gap-2 sm:flex-row">
             <input value={newMachineName} onChange={e => setNewMachineName(e.target.value)}
-              aria-label="اسم المكنة الجديدة" className="eg-input min-w-0 sm:flex-1" placeholder="اسم المكنة الجديدة" />
+              aria-label="اسم الآلة الجديدة" className="eg-input min-w-0 sm:flex-1" placeholder="اسم الآلة الجديدة" />
             <div className="flex gap-2">
               <select value={newMachineStage} onChange={e => setNewMachineStage(e.target.value as "" | Stage)}
-                aria-label="مرحلة المكنة" className="eg-select min-w-0 flex-1 sm:w-32 sm:flex-none">
+                aria-label="مرحلة الآلة" className="eg-select min-w-0 flex-1 sm:w-32 sm:flex-none">
                 <option value="">كل المراحل</option>
                 {STAGES.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
               </select>
@@ -868,7 +868,7 @@ export default function SheetMonitoringClient({
               ))}
             </div>
           ) : (
-            <EmptyState compact icon={Settings} message="لا توجد مكن مسجلة بعد" />
+            <EmptyState compact icon={Settings} message="لا توجد آلات مسجلة بعد" />
           )}
         </div>
       </Modal>

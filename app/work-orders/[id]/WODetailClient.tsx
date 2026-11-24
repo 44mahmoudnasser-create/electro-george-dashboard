@@ -137,14 +137,14 @@ export default function WODetailClient({
   const deleteOrder = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (delBusy || !delPw) return;
-    if (!currentUserEmail) { setDelError("مش لاقي الإيميل بتاعك"); return; }
+    if (!currentUserEmail) { setDelError("تعذّر العثور على البريد الإلكتروني الخاص بك"); return; }
     setDelBusy(true); setDelError("");
     // نتأكد من كلمة المرور الأول، والدالة في الداتابيز بتتأكد إن المستخدم مدير
     const { error: authErr } = await supabase.auth.signInWithPassword({ email: currentUserEmail, password: delPw });
-    if (authErr) { setDelBusy(false); setDelError("كلمة المرور غلط"); return; }
+    if (authErr) { setDelBusy(false); setDelError("كلمة المرور غير صحيحة"); return; }
     const { error } = await supabase.rpc("delete_work_order", { p_wo_id: wo.id });
     if (error) { setDelBusy(false); setDelError(error.message); return; }
-    toast.success(`تم حذف أمر الشغل ${wo.wo_number}`);
+    toast.success(`تم حذف أمر العمل ${wo.wo_number}`);
     router.push("/work-orders");
     router.refresh();
   };
@@ -287,7 +287,7 @@ export default function WODetailClient({
     const target = items.find(it => it.id === id);
     const ok = await confirm({
       title: target ? `حذف البند #${target.item_no}؟` : "حذف البند؟",
-      message: "هيتحذف معاه BOM وقائمة الإنتاج الخاصين بيه.",
+      message: "سيُحذف معه BOM وقائمة الإنتاج الخاصان به.",
       confirmText: "حذف البند",
       tone: "danger",
     });
@@ -414,7 +414,7 @@ export default function WODetailClient({
     const ok = await confirm({
       title: "حذف هذا الصف من قائمة الإنتاج؟",
       message: row?.description
-        ? <>هيتحذف صف <span className="font-semibold text-text">{row.description}</span> من قائمة الإنتاج.</>
+        ? <>سيُحذف الصف <span className="font-semibold text-text">{row.description}</span> من قائمة الإنتاج.</>
         : undefined,
       confirmText: "حذف الصف",
       tone: "danger",
@@ -527,7 +527,7 @@ export default function WODetailClient({
     const ok = await confirm({
       title: "حذف هذا البند من الـ BOM؟",
       message: row?.description
-        ? <>هيتحذف <span className="font-semibold text-text">{row.description}</span> من الـ BOM.</>
+        ? <>سيُحذف <span className="font-semibold text-text">{row.description}</span> من الـ BOM.</>
         : undefined,
       confirmText: "حذف البند",
       tone: "danger",
@@ -556,7 +556,7 @@ export default function WODetailClient({
   const submitDispenseNote = async () => {
     if (dnBusy) return;
     const items = Object.entries(dnSel).map(([id, q]) => ({ bom_item_id: Number(id), qty: parseFloat(q) }));
-    if (items.length === 0) { toast.warning("اختار بند واحد على الأقل"); return; }
+    if (items.length === 0) { toast.warning("اختر بنداً واحداً على الأقل"); return; }
     if (items.some(i => !i.qty || i.qty <= 0)) { toast.warning("أدخل كمية صحيحة لكل بند"); return; }
 
     setDnBusy(true);
@@ -620,7 +620,7 @@ export default function WODetailClient({
   return (
     <Page width="7xl">
       <PageHeader
-        back={{ href: "/work-orders", label: "أوامر الشغل" }}
+        back={{ href: "/work-orders", label: "أوامر العمل" }}
         icon={ClipboardList}
         title={<span className="font-mono">{wo.wo_number}</span>}
         meta={<>
@@ -641,7 +641,7 @@ export default function WODetailClient({
           )}
           <button type="button" onClick={saveInfo} disabled={saving || !dirtyInfo || !canEditOrder} className="eg-btn-success eg-btn-sm">
             {saving ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-            {saving ? "جاري الحفظ..." : "حفظ البيانات"}
+            {saving ? "جارٍ الحفظ..." : "حفظ البيانات"}
           </button>
         </>}
       />
@@ -658,7 +658,7 @@ export default function WODetailClient({
                   icon={FileText}
                   actions={!canEditOrder && (
                     <Badge label="للقراءة فقط" tone="neutral" dot={false}>
-                      <Lock className="size-3" />للقراءة فقط، بيعدّلها المدير
+                      <Lock className="size-3" />للقراءة فقط، يُعدِّلها المدير
                     </Badge>
                   )}
                 />
@@ -685,7 +685,7 @@ export default function WODetailClient({
                 icon={ListOrdered}
                 actions={items.length > 0 && (
                   <label className="flex flex-wrap items-center gap-2">
-                    <span className="text-[11px] text-subtext">البند الحالي للـ BOM والإنتاج:</span>
+                    <span className="text-[11px] text-subtext">البند الحالي لـ BOM والإنتاج:</span>
                     <select value={activeItemId ?? ""} onChange={e => setActiveItemId(Number(e.target.value))}
                       className="eg-select eg-input-sm w-56 max-w-full">
                       {items.map(it => <option key={it.id} value={it.id}>#{it.item_no} {it.description}</option>)}
@@ -806,8 +806,8 @@ export default function WODetailClient({
                   </table>
                 </div>
               ) : (
-                <EmptyState compact icon={ListOrdered} message="مفيش بنود بعد"
-                  description={isDesignOnly ? "ضيف أول بند للأمر من الفورم اللي تحت." : undefined}
+                <EmptyState compact icon={ListOrdered} message="لا توجد بنود بعد"
+                  description={isDesignOnly ? "أضِف أول بند للأمر من النموذج أدناه." : undefined}
                   className="border-t border-border/60" />
               )}
               {isDesignOnly && (
@@ -828,7 +828,7 @@ export default function WODetailClient({
               )}
               {activeItem && activeItem.status !== "approved" && (
                 <p className="flex items-center gap-1.5 border-t border-border/60 bg-warning/[0.04] px-4 py-2.5 text-[11px] leading-4 text-warning sm:px-5">
-                  <Info className="size-3.5 shrink-0" />BOM وقائمة الإنتاج للبند ده بيتضافوا بعد اعتماده
+                  <Info className="size-3.5 shrink-0" />يُضاف BOM وقائمة الإنتاج لهذا البند بعد اعتماده
                 </p>
               )}
             </section>
@@ -909,10 +909,10 @@ export default function WODetailClient({
               ) : (
                 <p className="flex items-start gap-1.5 rounded-lg border border-warning/20 bg-warning/[0.06] px-3 py-2 text-[11px] leading-5 text-warning">
                   <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-                  مفيش أقسام مربوطة بالأمر (راجع migrations 008 و009)
+                  لا توجد أقسام مرتبطة بالأمر (راجع migrations 008 و009)
                 </p>
               )}
-              {role !== "manager" && <p className="eg-hint">بتقدر تعدّل حالة قسمك بس، والحالة العامة للأمر بيعدّلها المدير.</p>}
+              {role !== "manager" && <p className="eg-hint">يمكنك تعديل حالة قسمك فقط، ويُعدِّل المدير الحالة العامة للأمر.</p>}
             </section>
 
             {/* ═══ Total BOM: صفحة لوحدها ═══ */}
@@ -926,7 +926,7 @@ export default function WODetailClient({
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-sm font-semibold text-text">Total BOM (الأمر كله)</h2>
-                  <p className="text-[11px] tabular-nums text-subtext">{totalBom.length > 0 ? `${totalBom.length} سطر — مقفول` : "لم يُكتب بعد"}</p>
+                  <p className="text-[11px] tabular-nums text-subtext">{totalBom.length > 0 ? `${totalBom.length} سطر — مغلق` : "لم يُكتب بعد"}</p>
                 </div>
                 <Link href={`/work-orders/${wo.id}/total-bom`} className="eg-btn-ghost eg-btn-sm shrink-0">
                   فتح Total BOM<ChevronLeft className="size-3.5" />
@@ -960,7 +960,7 @@ export default function WODetailClient({
           {/* ═══ الملفات ═══ */}
           {tab === "files" && (
             <DataTable empty="لا توجد ملفات" icon={FolderOpen}
-              head={["الملف", "البند", "النوع", "تاريخ الاستلام", "سُلِّم لـ", "تاريخ التسليم"]}
+              head={["الملف", "البند", "النوع", "تاريخ الاستلام", "سُلِّم إلى", "تاريخ التسليم"]}
               numeric={[3, 5]}
               rows={files.map(f => [
                 f.file_name,
@@ -1066,7 +1066,7 @@ export default function WODetailClient({
                                         {fmt(produced)}/{fmt(it.qty)}
                                       </span>
                                       <button type="button" onClick={() => openLogStage(it, s.key)} disabled={!canLog || !isManager}
-                                        title={isManager ? undefined : "للمدير بس"}
+                                        title={isManager ? undefined : "للمدير فقط"}
                                         className="eg-btn-subtle eg-btn-xs text-accent hover:bg-accent/10 hover:text-accent disabled:text-muted disabled:hover:bg-transparent">
                                         تسجيل
                                       </button>
@@ -1128,7 +1128,7 @@ export default function WODetailClient({
                         onChange={e => updateProdDraft(idx, { required_painting: e.target.value as "YES" | "NA" })}
                         aria-label={`الدهان — صف ${idx + 1}`}
                         className="eg-select eg-input-sm">
-                        <option value="YES">يدخل دهان</option>
+                        <option value="YES">يتطلب دهاناً</option>
                         <option value="NA">بدون دهان</option>
                       </select>
                     )}
@@ -1140,7 +1140,7 @@ export default function WODetailClient({
                     </button>
                     <button type="button" onClick={saveProdList} disabled={savingProdList} className="eg-btn-success eg-btn-sm">
                       {savingProdList ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-                      {savingProdList ? "جاري الحفظ..." : "حفظ البنود"}
+                      {savingProdList ? "جارٍ الحفظ..." : "حفظ البنود"}
                     </button>
                   </div>
                 </section>
@@ -1156,7 +1156,7 @@ export default function WODetailClient({
                 <span>
                   {bomDeptEffective
                     ? <>بنود الـ BOM لقسم <span className="font-medium text-text">{deptLabel(bomDeptEffective)}</span>.</>
-                    : <span className="text-warning">اختار القسم اللي البنود دي بتاعته قبل الحفظ.</span>}
+                    : <span className="text-warning">اختر القسم الذي تنتمي إليه هذه البنود قبل الحفظ.</span>}
                 </span>
               </p>
 
@@ -1166,7 +1166,7 @@ export default function WODetailClient({
                     <span className="grid size-6 place-items-center rounded-full bg-accent/15 text-[11px] font-semibold tabular-nums text-accent">
                       {dnSelectedRows.length}
                     </span>
-                    متحدد {dnSelectedRows.length} بند للصرف
+                    تم تحديد {dnSelectedRows.length} بند للصرف
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <button type="button" onClick={() => setDnSel({})} className="eg-btn-ghost eg-btn-sm">إلغاء التحديد</button>
@@ -1281,13 +1281,13 @@ export default function WODetailClient({
                     <div className="flex flex-wrap items-center gap-2">
                       {(isManager || isDesign) && (
                         <select value={bomDept} onChange={e => setBomDept(e.target.value)} aria-label="القسم" className="eg-select eg-input-sm w-40">
-                          <option value="">— اختار القسم —</option>
+                          <option value="">— اختر القسم —</option>
                           {["SHEET", "PAINT", "ELEC_ASSEMBLY", "MECH_ASSEMBLY"].map(d => <option key={d} value={d}>{deptLabel(d)}</option>)}
                         </select>
                       )}
                       <button type="button" onClick={saveBomList} disabled={savingBomList || !bomDeptEffective} className="eg-btn-success eg-btn-sm">
                         {savingBomList ? <Spinner className="size-3.5" /> : <Save className="size-3.5" />}
-                        {savingBomList ? "جاري الحفظ..." : "حفظ البنود"}
+                        {savingBomList ? "جارٍ الحفظ..." : "حفظ البنود"}
                       </button>
                     </div>
                   </div>
@@ -1330,13 +1330,13 @@ export default function WODetailClient({
             <select value={editProdForm.required_painting}
               onChange={e => setEditProdForm(f => ({ ...f, required_painting: e.target.value as "YES" | "NA" }))}
               className="eg-select">
-              <option value="YES">يدخل دهان</option>
+              <option value="YES">يتطلب دهاناً</option>
               <option value="NA">بدون دهان</option>
             </select>
           </Field>
           <button type="submit" disabled={savingEditProd} className="eg-btn-success w-full">
             {savingEditProd ? <Spinner /> : <Save className="size-4" />}
-            {savingEditProd ? "جاري الحفظ..." : "حفظ التعديل"}
+            {savingEditProd ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>
@@ -1373,13 +1373,13 @@ export default function WODetailClient({
           </Field>
           <button type="submit" disabled={savingEditBom} className="eg-btn-success w-full">
             {savingEditBom ? <Spinner /> : <Save className="size-4" />}
-            {savingEditBom ? "جاري الحفظ..." : "حفظ التعديل"}
+            {savingEditBom ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>
 
       {/* ═══ تنبيه: الحالة مكتملة والأقسام مش كلها مكتملة ═══ */}
-      <Modal open={!!statusConfirm} onClose={() => setStatusConfirm(null)} title="أقسام لسه مش مكتملة" size="sm">
+      <Modal open={!!statusConfirm} onClose={() => setStatusConfirm(null)} title="أقسام لم تكتمل بعد" size="sm">
         {statusConfirm && (
           <div className="space-y-4">
             <div className="flex items-start gap-3">
@@ -1387,7 +1387,7 @@ export default function WODetailClient({
                 <AlertTriangle className="size-5" />
               </span>
               <p className="pt-1 text-sm leading-6 text-subtext">
-                لو حددت الأمر &quot;مكتمل&quot; دلوقتي، الأقسام دي لسه ماخلصتش:
+                إذا حددت الأمر &quot;مكتمل&quot; الآن، فإن الأقسام التالية لم تنتهِ بعد:
               </p>
             </div>
             <ul className="space-y-1.5 rounded-lg border border-warning/20 bg-warning/[0.06] p-3">
@@ -1402,7 +1402,7 @@ export default function WODetailClient({
               <button type="button" onClick={() => setStatusConfirm(null)} className="eg-btn-ghost w-full sm:flex-1">تراجع</button>
               <button type="button" onClick={() => changeStatus(statusConfirm.next, true)} disabled={saving} className="eg-btn-success w-full sm:flex-1">
                 {saving && <Spinner />}
-                تأكيد على أي حال
+                تأكيد على كل حال
               </button>
             </div>
           </div>
@@ -1455,7 +1455,7 @@ export default function WODetailClient({
               </table>
             </div>
           ) : (
-            <EmptyState compact icon={Boxes} message="مفيش بنود في الإذن" description="اختار البنود من جدول الـ BOM."
+            <EmptyState compact icon={Boxes} message="لا توجد بنود في الإذن" description="اختر البنود من جدول الـ BOM."
               className="rounded-lg border border-dashed border-border/70" />
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1472,7 +1472,7 @@ export default function WODetailClient({
           <button type="button" onClick={submitDispenseNote} disabled={dnBusy || dnSelectedRows.length === 0}
             className="eg-btn-success w-full">
             {dnBusy ? <Spinner /> : <Printer className="size-4" />}
-            {dnBusy ? "جاري الصرف..." : "تأكيد الصرف وتحميل الإذن"}
+            {dnBusy ? "جارٍ الصرف..." : "تأكيد الصرف وتحميل الإذن"}
           </button>
         </div>
       </Modal>
@@ -1493,33 +1493,33 @@ export default function WODetailClient({
             </Field>
             <button type="submit" disabled={logging || !(parseFloat(logQty) > 0)} className="eg-btn-success w-full">
               {logging ? <Spinner /> : <Check className="size-4" />}
-              {logging ? "جاري التسجيل..." : "تأكيد التسجيل"}
+              {logging ? "جارٍ التسجيل..." : "تأكيد التسجيل"}
             </button>
           </form>
         )}
       </Modal>
       {/* ═══ حذف أمر الشغل ═══ */}
       <Modal open={delOpen} onClose={closeDelete} size="sm"
-        title={<>حذف أمر الشغل <span className="font-mono">{wo.wo_number}</span></>}>
+        title={<>حذف أمر العمل <span className="font-mono">{wo.wo_number}</span></>}>
         <form onSubmit={deleteOrder} className="space-y-4" noValidate>
           <div className="flex items-start gap-3 rounded-lg border border-danger/25 bg-danger/[0.06] p-3">
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" />
             <div className="space-y-1.5 text-xs leading-5 text-subtext">
-              <p className="font-semibold text-danger">الحذف نهائي ومش هينفع يترجع.</p>
-              <p>هيتحذف الأمر وكل اللي يخصه:</p>
+              <p className="font-semibold text-danger">الحذف نهائي ولا يمكن التراجع عنه.</p>
+              <p>سيُحذف الأمر وكل ما يتعلق به:</p>
               <ul className="list-inside list-disc space-y-0.5">
                 <li><span className="tabular-nums">{items.length}</span> بند</li>
                 <li>قائمة الإنتاج (<span className="tabular-nums">{prodItems.length}</span>) وسجلات الإنتاج</li>
-                <li>الـ BOM (<span className="tabular-nums">{bomItems.length}</span>) وسجل الصرف وإذون الصرف</li>
+                <li>الـ BOM (<span className="tabular-nums">{bomItems.length}</span>) وسجل الصرف وأذونات الصرف</li>
                 <li>Total BOM (<span className="tabular-nums">{totalBom.length}</span> سطر)</li>
                 <li>الملفات (<span className="tabular-nums">{files.length}</span>) والإنتاجية اليومية (<span className="tabular-nums">{productivity.length}</span>)</li>
                 <li>طلبات وأوامر الشراء المرتبطة بالأمر</li>
                 <li>حالات الأقسام وسجل الحالات</li>
               </ul>
-              <p>سجل النشاط بيفضل محتفظ بنسخة من بيانات الأمر.</p>
+              <p>يحتفظ سجل النشاط بنسخة من بيانات الأمر.</p>
             </div>
           </div>
-          <Field label="كلمة المرور" required hint="اكتب كلمة المرور بتاعتك للتأكيد">
+          <Field label="كلمة المرور" required hint="أدخل كلمة المرور الخاصة بك للتأكيد">
             <input type="password" autoComplete="current-password" value={delPw} autoFocus dir="ltr"
               onChange={e => { setDelPw(e.target.value); setDelError(""); }} className="eg-input" />
           </Field>
@@ -1528,7 +1528,7 @@ export default function WODetailClient({
             <button type="button" onClick={closeDelete} disabled={delBusy} className="eg-btn-ghost">إلغاء</button>
             <button type="submit" disabled={delBusy || !delPw} className="eg-btn-danger">
               {delBusy ? <Spinner /> : <KeyRound className="size-4" />}
-              {delBusy ? "جاري الحذف..." : "تأكيد الحذف"}
+              {delBusy ? "جارٍ الحذف..." : "تأكيد الحذف"}
             </button>
           </div>
         </form>

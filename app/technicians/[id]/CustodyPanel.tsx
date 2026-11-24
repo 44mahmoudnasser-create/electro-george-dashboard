@@ -107,7 +107,7 @@ export default function CustodyPanel({
   const submitIssue = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (issueBusy) return;
-    if (!issueTool) { setIssueError("اختار الأداة"); return; }
+    if (!issueTool) { setIssueError("اختر الأداة"); return; }
     setIssueBusy(true); setIssueError("");
     const isConsumable = issueTool.is_consumable;
     const { data, error } = await supabase.rpc("issue_custody", {
@@ -208,7 +208,7 @@ export default function CustodyPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <StatPill label="عهدة مفتوحة" value={open.length} tone={open.length ? "accent" : "muted"} />
-          <StatPill label="عهدة مقفولة" value={closed.length} />
+          <StatPill label="عهدة مغلقة" value={closed.length} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Tooltip content="إيصال اختياري بالعهدة المفتوحة">
@@ -280,7 +280,7 @@ export default function CustodyPanel({
               </tbody>
             </table>
           </div>
-        ) : <EmptyState icon={PackageOpen} message="مفيش عهدة مفتوحة عند الفني ده" />}
+        ) : <EmptyState icon={PackageOpen} message="لا توجد عهدة مفتوحة لدى هذا الفني" />}
       </div>
 
       {/* العهد المقفولة */}
@@ -289,7 +289,7 @@ export default function CustodyPanel({
           <button type="button" onClick={() => setShowClosed(v => !v)} aria-expanded={showClosed}
             className="eg-btn-subtle eg-btn-sm">
             <ChevronDown className={cn("size-3.5 transition-transform duration-200", showClosed && "rotate-180")} />
-            العهد المقفولة
+            العهد المغلقة
             <span className="tabular-nums">({closed.length})</span>
           </button>
           {showClosed && (
@@ -335,10 +335,10 @@ export default function CustodyPanel({
       <Modal open={issueOpen} onClose={() => setIssueOpen(false)} title={`صرف عهدة — ${techName}`}>
         <form onSubmit={submitIssue} noValidate className="space-y-4">
           <Field label="الأداة" required
-            hint={issuableTools.length === 0 ? "مفيش أدوات متاحة للقسم ده — ضيفها من صفحة الأدوات الأول" : undefined}>
+            hint={issuableTools.length === 0 ? "لا توجد أدوات متاحة لهذا القسم — أضفها من صفحة الأدوات أولاً" : undefined}>
             <select value={issueToolId} onChange={e => { setIssueToolId(e.target.value); setIssueSerials([]); setIssueQty("1"); }}
               className="eg-select" autoFocus>
-              <option value="">— اختار من الكتالوج —</option>
+              <option value="">— اختر من الكتالوج —</option>
               {issuableTools.map(t => (
                 <option key={t.id} value={t.id}>{t.name}{t.is_consumable ? " (مستهلكة)" : ""}</option>
               ))}
@@ -354,7 +354,7 @@ export default function CustodyPanel({
 
           {issueTool && !issueTool.is_consumable && (
             <Field label="الأرقام التسلسلية المتاحة" required
-              hint={issueAvailable.length ? `متحدد ${issueSerials.length} من ${issueAvailable.length}` : undefined}>
+              hint={issueAvailable.length ? `تم تحديد ${issueSerials.length} من ${issueAvailable.length}` : undefined}>
               {issueAvailable.length ? (
                 <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-3">
                   {issueAvailable.map(i => {
@@ -372,7 +372,7 @@ export default function CustodyPanel({
                 </div>
               ) : (
                 <p className="rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-warning">
-                  مفيش قطع متاحة من الأداة دي في المخزن
+                  لا توجد قطع متاحة من هذه الأداة في المخزن
                 </p>
               )}
             </Field>
@@ -385,7 +385,7 @@ export default function CustodyPanel({
           <FormError>{issueError}</FormError>
           <button type="submit" disabled={issueBusy || !issueTool} className="eg-btn-success w-full">
             {issueBusy ? <Spinner /> : <Check className="size-4" />}
-            {issueBusy ? "جاري الصرف..." : "تأكيد الصرف"}
+            {issueBusy ? "جارٍ الصرف..." : "تأكيد الصرف"}
           </button>
         </form>
       </Modal>
@@ -409,7 +409,7 @@ export default function CustodyPanel({
                   onChange={e => setEventQty(e.target.value)} className="eg-input" autoFocus />
               </Field>
             ) : (
-              <p className="text-[11px] text-subtext">القطعة دي وحدة واحدة، والحركة بتقفل السطر.</p>
+              <p className="text-[11px] text-subtext">هذه القطعة وحدة واحدة، والحركة تُغلق السطر.</p>
             )}
             <Field label="ملاحظة (اختياري)">
               <input value={eventNote} onChange={e => setEventNote(e.target.value)} className="eg-input"
@@ -418,7 +418,7 @@ export default function CustodyPanel({
             <FormError>{eventError}</FormError>
             <button type="submit" disabled={eventBusy} className="eg-btn-success w-full">
               {eventBusy ? <Spinner /> : <Check className="size-4" />}
-              {eventBusy ? "جاري التسجيل..." : "تأكيد"}
+              {eventBusy ? "جارٍ التسجيل..." : "تأكيد"}
             </button>
           </form>
         )}
@@ -467,7 +467,7 @@ function EventsRow({ events, note, colSpan }: { events: CustodyEvent[]; note: st
                 </li>
               ))}
             </ol>
-          ) : <p className="text-[11px] text-subtext">مفيش حركات مسجلة</p>}
+          ) : <p className="text-[11px] text-subtext">لا توجد حركات مسجلة</p>}
         </div>
       </td>
     </tr>

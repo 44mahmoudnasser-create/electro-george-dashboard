@@ -131,7 +131,7 @@ export function computeWeeklyCard(input: CardInput) {
             const item = ensure(lbl);
             item.hours += share;
             item.people.push(name);
-            if (ded) item.notes.push(`إذن ${ded === 4 ? "نص يوم" : "ساعتين"}: ${name}`);
+            if (ded) item.notes.push(`إذن ${ded === 4 ? "نصف يوم" : "ساعتين"}: ${name}`);
           });
           // العمل الإضافي بيتحسب مرة واحدة للفرد، على أول بند ليه
           if (otSet.has(`${id}|${day}`)) ensure(labels[0]).ot += 1;
@@ -186,7 +186,7 @@ export function computeWeeklyCard(input: CardInput) {
 export async function buildWeeklyCard(input: CardInput): Promise<Blob> {
   const groups = computeWeeklyCard(input);
   const res = await fetch("/templates/weekly-hours-card-template.docx");
-  if (!res.ok) throw new Error("مش لاقي قالب الكارت");
+  if (!res.ok) throw new Error("تعذّر العثور على قالب البطاقة");
   const doc = new Docxtemplater(new PizZip(await res.arrayBuffer()), { paragraphLoop: true, linebreaks: true });
   doc.render({ groups });
   return doc.getZip().generate({

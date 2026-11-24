@@ -17,7 +17,7 @@ export default function EnableNotificationsButton({ userId, role }: { userId: st
     try {
       const ok = await subscribeToPush(userId);
       if (ok) toast.success("تم تفعيل الإشعارات");
-      else toast.error("حصلت مشكلة، حاول تاني");
+      else toast.error("حدثت مشكلة، حاول مرة أخرى");
     } catch (e) {
       toast.error((e as Error).message);
     }

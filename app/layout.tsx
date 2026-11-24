@@ -18,7 +18,7 @@ const cairo = Cairo({
 
 export const metadata: Metadata = {
   title: "مصنع إلكترو جورج — نظام إدارة المصنع",
-  description: "نظام إدارة المصنع: الصاج والدهان والتجميع والعمالة والعهد وأوامر الشغل",
+  description: "نظام إدارة المصنع: الصاج والدهان والتجميع والعمالة والعهد وأوامر العمل",
 };
 
 export const viewport: Viewport = {

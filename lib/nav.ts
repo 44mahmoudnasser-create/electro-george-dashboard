@@ -28,7 +28,7 @@ export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard",     label: "لوحة التحكم",       short: "الرئيسية", icon: LayoutDashboard, group: "overview", secretaryVisible: true },
-  { href: "/work-orders",   label: "أوامر الشغل",       short: "أوامر",    icon: ClipboardList,   group: "production" },
+  { href: "/work-orders",   label: "أوامر العمل",       short: "أوامر",    icon: ClipboardList,   group: "production" },
   { href: "/monitoring/sheet", label: "متابعة الصاج",   short: "الصاج",    icon: Scissors,        group: "production" },
   { href: "/monitoring/paint", label: "متابعة الدهان",  short: "الدهان",   icon: Paintbrush,      group: "production" },
   { href: "/monitoring/assembly", label: "التجميع الميكانيكي", short: "التجميع الميكانيكي", icon: Cog,     group: "production" },

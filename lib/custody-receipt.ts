@@ -12,7 +12,7 @@ const formatDate = (iso: string) => {
 // إيصال عهدة اختياري: بيتطبع للأدوات المفتوحة عند الفني، والتوقيع بيتم يدوي
 export async function buildCustodyReceipt(name: string, dept: string | null, rows: ReceiptRow[]): Promise<Blob> {
   const res = await fetch("/templates/custody-receipt-template.docx");
-  if (!res.ok) throw new Error("مش لاقي قالب الإيصال");
+  if (!res.ok) throw new Error("تعذّر العثور على قالب الإيصال");
   const buf = await res.arrayBuffer();
   const today = new Date().toISOString().slice(0, 10);
 

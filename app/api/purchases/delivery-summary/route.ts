@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   const { data: me } = await supabase.from("app_users").select("role, department").eq("id", user.id).maybeSingle();
   const dept = (me?.department ?? "").toLowerCase();
   const allowed = me?.role === "manager" || me?.role === "purchase" || PURCHASE_TEAM_DEPTS.includes(dept);
-  if (!allowed) return NextResponse.json({ error: "مش مسموحلك تبعت ملخص التوريد" }, { status: 403 });
+  if (!allowed) return NextResponse.json({ error: "غير مسموح لك بإرسال ملخص التوريد" }, { status: 403 });
 
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const link = new URL("/purchases", request.url).toString();

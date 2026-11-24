@@ -20,7 +20,7 @@ export type WhDashboardData = {
 
 const TXN_LABEL: Record<string, string> = {
   RECEIVE: "استلام", ISSUE: "صرف", TRANSFER_OUT: "تحويل (خروج)", TRANSFER_IN: "تحويل (دخول)",
-  RETURN_IN: "مرتجع", ADJUST: "تسوية", COUNT_ADJUST: "تسوية جرد", RESERVE: "حجز", RELEASE: "فك حجز",
+  RETURN_IN: "مرتجع", ADJUST: "تسوية", COUNT_ADJUST: "تسوية جرد", RESERVE: "حجز", RELEASE: "إلغاء الحجز",
 };
 
 export default function WarehouseDashboardClient({ data }: { data: WhDashboardData }) {
@@ -51,7 +51,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
           <section className="eg-card !p-0 overflow-hidden">
             <h2 className="px-4 py-3 text-sm font-semibold text-text">أصناف تحت الحد الأدنى</h2>
             {data.lowStock.length === 0 ? (
-              <EmptyState compact message="مفيش أصناف تحت الحد الأدنى" />
+              <EmptyState compact message="لا توجد أصناف تحت الحد الأدنى" />
             ) : (
               <div className="overflow-x-auto">
                 <table className="eg-table min-w-[420px]">
@@ -74,7 +74,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
           <section className="eg-card !p-0 overflow-hidden">
             <h2 className="px-4 py-3 text-sm font-semibold text-text">الرصيد حسب الموقع</h2>
             {data.byLocation.length === 0 ? (
-              <EmptyState compact message="مفيش أرصدة مسجلة في المواقع" />
+              <EmptyState compact message="لا توجد أرصدة مسجَّلة في المواقع" />
             ) : (
               <div className="overflow-x-auto">
                 <table className="eg-table min-w-[320px]">
@@ -97,7 +97,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
         <section className="eg-card mt-4 !p-0 overflow-hidden">
           <h2 className="px-4 py-3 text-sm font-semibold text-text">آخر الحركات</h2>
           {data.recent.length === 0 ? (
-            <EmptyState compact message="لسه مفيش حركات مخزن" />
+            <EmptyState compact message="لم تُسجَّل حركات مخزنية بعد" />
           ) : (
             <div className="overflow-x-auto">
               <table className="eg-table min-w-[560px]">

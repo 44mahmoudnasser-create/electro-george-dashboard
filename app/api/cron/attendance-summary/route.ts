@@ -120,7 +120,7 @@ export async function GET(request: Request) {
   const to = unique((managers ?? []).map(m => m.notify_email || m.email).filter(Boolean) as string[]);
   if (to.length === 0) return NextResponse.json({ sent: 0, reason: "no managers with email" });
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    return NextResponse.json({ error: "GMAIL_USER / GMAIL_APP_PASSWORD مش موجودين" }, { status: 500 });
+    return NextResponse.json({ error: "GMAIL_USER / GMAIL_APP_PASSWORD غير موجودين" }, { status: 500 });
   }
 
   const transporter = nodemailer.createTransport({

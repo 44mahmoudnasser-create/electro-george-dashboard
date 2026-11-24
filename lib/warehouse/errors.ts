@@ -1,31 +1,31 @@
 // ترجمة رسائل الداتابيز للعربي. الكود بيتحط في أول الرسالة من الـ functions.
 const MESSAGES: Record<string, string> = {
-  NOT_ALLOWED: "مش مسموحلك تعمل العملية دي",
-  INSUFFICIENT_STOCK: "الرصيد مش كفاية في الموقع ده",
-  LOCATION_INACTIVE: "الموقع ده موقوف",
-  LOCATION_PARENT: "المستوى الأب غلط",
+  NOT_ALLOWED: "لا تملك صلاحية تنفيذ هذه العملية",
+  INSUFFICIENT_STOCK: "الرصيد غير كافٍ في هذا الموقع",
+  LOCATION_INACTIVE: "هذا الموقع موقوف",
+  LOCATION_PARENT: "المستوى الأب غير صحيح",
   ITEM_INACTIVE: "الصنف موقوف",
-  BATCH_REQUIRED: "الصنف ده بيتتبع بالباتش، لازم تكتب رقم الباتش",
-  SERIAL_REQUIRED: "الصنف ده بيتتبع بالسيريال، لازم سيريال والكمية 1",
-  QTY_INVALID: "الكمية لازم تكون أكبر من صفر",
+  BATCH_REQUIRED: "هذا الصنف يُتتبَّع بالدفعات، ويجب إدخال رقم الدفعة",
+  SERIAL_REQUIRED: "هذا الصنف يُتتبَّع بالرقم التسلسلي، ويجب إدخال رقم تسلسلي والكمية 1",
+  QTY_INVALID: "يجب أن تكون الكمية أكبر من صفر",
   QTY_EXCEEDS_OPEN: "الكمية أكبر من المتبقي في الطلب",
   QTY_EXCEEDS_UNVERIFIED: "الكمية أكبر من المتبقي للتحقق",
-  DEPT_MISMATCH: "ممكن تطلب لقسمك بس",
-  BAD_STATUS: "الحالة دي مش مسموح فيها العملية",
-  NO_LINES: "لازم بند واحد على الأقل",
-  REASON_REQUIRED: "لازم تكتب سبب الرفض",
-  LINE_NOT_IN_REQUEST: "البند مش تبع الطلب ده",
-  LINE_NOT_IN_DOCUMENT: "البند مش تبع المستند ده",
-  NO_QUARANTINE_LOCATION: "مفيش موقع حجر (مرتجعات) مفعّل",
-  SAME_LOCATION: "الموقعين لازم يكونوا مختلفين",
-  NOT_A_RETURN: "المستند ده مش مرتجع",
-  DEPARTMENT_REQUIRED: "اختار القسم",
-  NOT_FOUND: "مش لاقي السجل ده",
+  DEPT_MISMATCH: "يمكنك الطلب لقسمك فقط",
+  BAD_STATUS: "لا يُسمح بتنفيذ العملية في هذه الحالة",
+  NO_LINES: "يجب إضافة بند واحد على الأقل",
+  REASON_REQUIRED: "يجب كتابة سبب الرفض",
+  LINE_NOT_IN_REQUEST: "البند ليس تابعًا لهذا الطلب",
+  LINE_NOT_IN_DOCUMENT: "البند ليس تابعًا لهذا المستند",
+  NO_QUARANTINE_LOCATION: "لا يوجد موقع حجر (مرتجعات) مفعّل",
+  SAME_LOCATION: "يجب أن يكون الموقعان مختلفين",
+  NOT_A_RETURN: "هذا المستند ليس مرتجعًا",
+  DEPARTMENT_REQUIRED: "اختر القسم",
+  NOT_FOUND: "تعذّر العثور على هذا السجل",
 };
 
 export function whError(message: string): string {
-  if (message.includes("wh_items_part_no_key")) return "رقم القطعة ده موجود لصنف تاني";
-  if (message.includes("wh_items_code_key")) return "كود البازار ده موجود لصنف تاني";
+  if (message.includes("wh_items_part_no_key")) return "رقم القطعة هذا موجود لصنف آخر";
+  if (message.includes("wh_items_code_key")) return "رمز الصنف هذا موجود لصنف آخر";
   const code = Object.keys(MESSAGES).find(k => message.includes(k));
   if (code) {
     const detail = message.split(code)[1]?.replace(/^[:\s]+/, "").trim();

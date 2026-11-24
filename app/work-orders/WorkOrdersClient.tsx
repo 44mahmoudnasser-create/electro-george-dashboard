@@ -186,7 +186,7 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
     <div className="print:hidden">
     <Page width="7xl">
       <PageHeader
-        title="أوامر الشغل"
+        title="أوامر العمل"
         icon={ClipboardList}
         subtitle={<span className="tabular-nums">{visible.length === wos.length ? `${wos.length} أمر` : `${visible.length} من ${wos.length} أمر`}</span>}
         actions={<>
@@ -269,13 +269,13 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
                             <div className={cn("h-full transition-[width] duration-500 ease-out", pct === 100 ? "bg-success" : "bg-accent")}
                               style={{ width: `${pct}%` }} />
                           </div>
-                          <span className="text-[11px] tabular-nums text-subtext">{delivered} من {total} بند اتسلم</span>
+                          <span className="text-[11px] tabular-nums text-subtext">{delivered} من {total} بند مُسلَّم</span>
                         </div>
                       )}
                     </div>
                     <div className="hidden shrink-0 text-end sm:block">
                       <p className={cn("text-xs tabular-nums", late ? "font-semibold text-danger" : "text-subtext")}>
-                        {w.expected_delivery ?? "من غير موعد"}
+                        {w.expected_delivery ?? "بدون موعد"}
                       </p>
                       {late && <p className="text-[11px] font-medium text-danger">متأخر</p>}
                       {w.plan_month && <p className="mt-0.5 text-[11px] tabular-nums text-muted">خطة {w.plan_month}</p>}
@@ -289,10 +289,10 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
         ) : (
           <div className="eg-card">
             <EmptyState
-              message={wos.length ? "مفيش أوامر بالفلتر ده" : "لسه مفيش أوامر شغل"}
-              description={wos.length ? "غيّر الفلاتر أو امسح البحث علشان تشوف باقي الأوامر." : canCreate ? "ابدأ بإضافة أول أمر شغل." : undefined}
+              message={wos.length ? "لا توجد أوامر تطابق الفلتر" : "لا توجد أوامر عمل بعد"}
+              description={wos.length ? "غيّر الفلاتر أو أزِل البحث لعرض باقي الأوامر." : canCreate ? "ابدأ بإضافة أول أمر عمل." : undefined}
               action={wos.length && filtersActive
-                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">امسح الفلاتر</button>
+                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">مسح الفلاتر</button>
                 : !wos.length && canCreate
                   ? <button onClick={() => setAddOpen(true)} className="eg-btn-primary eg-btn-sm"><Plus className="size-3.5" />أمر جديد</button>
                   : undefined}
@@ -302,9 +302,9 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
       </PageBody>
 
       {/* مودال الإضافة */}
-      <Modal open={addOpen} onClose={closeAdd} title="أمر شغل جديد" description="بعد الحفظ هيتفتح الأمر علشان تكمّل بنوده.">
+      <Modal open={addOpen} onClose={closeAdd} title="أمر عمل جديد" description="بعد الحفظ سيُفتح الأمر لاستكمال بنوده.">
         <form onSubmit={addWO} className="space-y-4">
-          <Field label="رقم أمر الشغل" required>
+          <Field label="رقم أمر العمل" required>
             <input value={form.wo_number} onChange={e => setForm(f => ({ ...f, wo_number: e.target.value }))}
               className="eg-input font-mono" placeholder="مثال: WO-2026-001" autoFocus dir="ltr" />
           </Field>
@@ -333,7 +333,7 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
           <Field label="الوصف">
             <textarea rows={3} value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              className="eg-input resize-y" placeholder="وصف مختصر لأمر الشغل (المنتج، المطلوب، ملاحظات...)" />
+              className="eg-input resize-y" placeholder="وصف مختصر لأمر العمل (المنتج، المطلوب، ملاحظات...)" />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="اسم العميل">
@@ -346,17 +346,17 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.wo_number.trim()} className="eg-btn-primary w-full">
             {saving && <Spinner />}
-            {saving ? "جاري الحفظ..." : "حفظ وفتح الأمر"}
+            {saving ? "جارٍ الحفظ..." : "حفظ وفتح الأمر"}
           </button>
         </form>
       </Modal>
       <Modal open={invoiceOpen} onClose={() => setInvoiceOpen(false)} title="تحميل Expected invoice" size="sm">
         <div className="space-y-4">
           <div>
-            <label className="eg-label">اختار الشهر</label>
+            <label className="eg-label">اختر الشهر</label>
             <input type="month" value={chosenMonth} onChange={e => setInvoiceMonth(e.target.value)} className="eg-input" />
             <p className="mt-1.5 text-[11px] text-subtext">
-              {invoiceCount} بند خطتهم في الشهر ده، والتقرير هيتحمل بيهم بس.
+              {invoiceCount} بند مخطَّطة في هذا الشهر، وسيُحمَّل التقرير بها فقط.
             </p>
           </div>
           <button
@@ -374,7 +374,7 @@ export default function WorkOrdersClient({ initialWOs, initialItems, role, canCr
             }}
             className="eg-btn-primary w-full justify-center"
           >
-            <FileSpreadsheet className="size-3.5" />{invoiceBusy ? "جاري التحميل..." : "تحميل Excel"}
+            <FileSpreadsheet className="size-3.5" />{invoiceBusy ? "جارٍ التحميل..." : "تحميل Excel"}
           </button>
         </div>
       </Modal>

@@ -28,9 +28,9 @@ export default function ReceivingClient({ items, locations, receipts, canReceive
   const save = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (saving) return;
-    if (!locationId) { setError("اختار موقع التخزين"); return; }
+    if (!locationId) { setError("اختر موقع التخزين"); return; }
     const lines = toRpcLines(rows);
-    if (lines.length === 0) { setError("ضيف صنف واحد على الأقل"); return; }
+    if (lines.length === 0) { setError("أضِف صنفًا واحدًا على الأقل"); return; }
     setSaving(true); setError("");
     const { error: rpcErr } = await supabase.rpc("post_receiving", {
       p_location_id: Number(locationId), p_note: note.trim() || null, p_lines: lines,
@@ -51,7 +51,7 @@ export default function ReceivingClient({ items, locations, receipts, canReceive
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="موقع التخزين" required>
                 <select value={locationId} onChange={e => setLocationId(e.target.value)} className="eg-select">
-                  <option value="">— اختار —</option>
+                  <option value="">— اختر —</option>
                   {locations.map(l => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
                 </select>
               </Field>
@@ -63,14 +63,14 @@ export default function ReceivingClient({ items, locations, receipts, canReceive
             <FormError>{error}</FormError>
             <button type="submit" disabled={saving} className="eg-btn-primary w-full">
               {saving ? <Spinner /> : <Save className="size-4" />}
-              {saving ? "جاري الحفظ..." : "تسجيل الاستلام"}
+              {saving ? "جارٍ الحفظ..." : "تسجيل الاستلام"}
             </button>
           </form>
         ) : null}
 
         <h2 className="mb-2 mt-6 text-sm font-semibold text-text">آخر الاستلامات</h2>
         {receipts.length === 0 ? (
-          <div className="eg-card"><EmptyState message="لسه مفيش استلامات" /></div>
+          <div className="eg-card"><EmptyState message="لا توجد استلامات بعد" /></div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
             <table className="eg-table min-w-[560px]">

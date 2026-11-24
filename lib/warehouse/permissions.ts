@@ -21,15 +21,15 @@ export const WH_ROLES = ["manager", "dcmanger", "dcspv", "warehouse", "matplanin
 
 // وصف كل صلاحية بالعربي (للشاشة)
 export const WH_PERMISSION_LABELS: Record<string, { label: string; description: string }> = {
-  view_inventory: { label: "عرض المخزون", description: "يشوف المواقع والأصناف والأرصدة والحركات" },
+  view_inventory: { label: "عرض المخزون", description: "يطّلع على المواقع والأصناف والأرصدة والحركات" },
   manage_master: { label: "إدارة المواقع والأصناف", description: "يضيف ويعدّل أماكن التخزين والأصناف" },
-  receive: { label: "الاستلام", description: "يسجل استلام بضاعة" },
-  request_create: { label: "طلب صرف", description: "يعمل طلب صرف لقسمه" },
-  request_review: { label: "مراجعة الطلبات", description: "يوافق أو يرفض طلبات الصرف" },
+  receive: { label: "الاستلام", description: "يسجّل استلام البضاعة" },
+  request_create: { label: "طلب صرف", description: "يُنشئ طلب صرف لقسمه" },
+  request_review: { label: "مراجعة الطلبات", description: "يوافق على طلبات الصرف أو يرفضها" },
   issue: { label: "الصرف", description: "يصرف المواد على الطلبات المعتمدة" },
-  transfer: { label: "التحويل", description: "ينقل أصناف بين الأماكن" },
-  return_create: { label: "مرتجع", description: "يسجل مرتجع لقسمه" },
-  return_verify: { label: "التحقق من المرتجعات", description: "يتحقق من المرتجعات وينقل المقبول للتخزين" },
-  view_prices: { label: "عرض الأسعار", description: "يشوف سعر الوحدة بعد كتابة الباسورد" },
+  transfer: { label: "التحويل", description: "ينقل الأصناف بين الأماكن" },
+  return_create: { label: "مرتجع", description: "يسجّل مرتجعًا لقسمه" },
+  return_verify: { label: "التحقق من المرتجعات", description: "يتحقق من المرتجعات وينقل المقبول إلى التخزين" },
+  view_prices: { label: "عرض الأسعار", description: "يطّلع على سعر الوحدة بعد إدخال كلمة المرور" },
   manage_permissions: { label: "إدارة الصلاحيات", description: "يغيّر صلاحيات المخزن لكل دور" },
 };

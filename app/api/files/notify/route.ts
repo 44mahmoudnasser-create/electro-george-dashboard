@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   const supName = Array.isArray(f.supervisor) ? f.supervisor[0]?.name : f.supervisor?.name;
 
   const details: { label: string; value: string }[] = [
-    { label: "أمر الشغل", value: woNumber ?? "بدون أمر شغل" },
+    { label: "أمر العمل", value: woNumber ?? "بدون أمر عمل" },
     { label: "اسم الملف", value: f.file_name },
   ];
   const itemsText = (f.file_items ?? []).map((x: any) => Array.isArray(x.item) ? x.item[0] : x.item).filter(Boolean)

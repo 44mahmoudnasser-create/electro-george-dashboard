@@ -5,9 +5,9 @@ import crypto from "crypto";
 
 function key(): Buffer {
   const raw = process.env.WH_PRICE_KEY;
-  if (!raw) throw new Error("WH_PRICE_KEY مش موجود في البيئة");
+  if (!raw) throw new Error("WH_PRICE_KEY غير موجود في البيئة");
   const buf = Buffer.from(raw, "base64");
-  if (buf.length !== 32) throw new Error("WH_PRICE_KEY لازم يكون 32 بايت بصيغة base64");
+  if (buf.length !== 32) throw new Error("يجب أن يكون WH_PRICE_KEY 32 بايتًا بصيغة base64");
   return buf;
 }
 

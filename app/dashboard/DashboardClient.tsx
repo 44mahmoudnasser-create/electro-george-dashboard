@@ -224,9 +224,9 @@ export default function DashboardClient({
     const latePurchases = purchaseItems.filter(p => (p.status === "مفتوح" || p.status === "تم التوريد جزئيا") && p.expected_supply_date && p.expected_supply_date < today);
     if (latePurchases.length > 0) out.push({ text: `${latePurchases.length} صنف شراء متأخر التوريد`, tone: "warning", href: "/purchases" });
     const absent = attendance.filter(a => a.status === "غياب").length;
-    if (absent > 2) out.push({ text: `${absent} غياب النهارده`, tone: "warning", href: "/attendance" });
-    if (violationsThisMonth > 3) out.push({ text: `${violationsThisMonth} مخالفة الشهر ده`, tone: "warning", href: "/violations" });
-    if (out.length === 0) out.push({ text: "مفيش حاجة محتاجة قرار دلوقتي", tone: "ok" });
+    if (absent > 2) out.push({ text: `${absent} غياب اليوم`, tone: "warning", href: "/attendance" });
+    if (violationsThisMonth > 3) out.push({ text: `${violationsThisMonth} مخالفة هذا الشهر`, tone: "warning", href: "/violations" });
+    if (out.length === 0) out.push({ text: "لا توجد أمور تتطلب قراراً الآن", tone: "ok" });
     return out;
   }, [overallLate, rows, purchaseItems, attendance, violationsThisMonth, today, unit]);
 
@@ -250,7 +250,7 @@ export default function DashboardClient({
 
   const deliver = async (r: Row) => {
     if (r.itemId == null) return;
-    if (await setJob(r.itemId, "تم التسليم")) flash(true, `اتسلم ${r.label}`);
+    if (await setJob(r.itemId, "تم التسليم")) flash(true, `تم تسليم ${r.label}`);
   };
 
   const undoDelivery = async (r: Row) => {
@@ -263,7 +263,7 @@ export default function DashboardClient({
             <p className="font-mono font-semibold text-text">{r.label}</p>
             {r.sub && <p className="text-subtext">{r.sub}</p>}
           </div>
-          <p>هيرجع لحالة <span className="font-semibold text-text">مكتمل</span>.</p>
+          <p>ستعود إلى حالة<span className="font-semibold text-text">مكتمل</span>.</p>
         </div>
       ),
       confirmText: "إلغاء التسليم",
@@ -271,7 +271,7 @@ export default function DashboardClient({
       tone: "danger",
     });
     if (!ok) return;
-    if (await setJob(r.itemId, "مكتمل")) flash(true, `اتلغى تسليم ${r.label}`);
+    if (await setJob(r.itemId, "مكتمل")) flash(true, `أُلغي تسليم ${r.label}`);
   };
 
   const showActions = view === "items" && canChange;
@@ -294,7 +294,7 @@ export default function DashboardClient({
             aria-label="شهر الخطة" className="eg-input eg-input-sm w-40" />
           {month !== thisMonth && (
             <button onClick={() => setMonth(thisMonth)} className="eg-btn-subtle eg-btn-sm text-accent">
-              الشهر ده
+              الشهر الحالي
             </button>
           )}
         </>}
@@ -315,14 +315,14 @@ export default function DashboardClient({
                   </p>
                   <p className="mt-2 text-sm text-subtext">
                     <span className="font-semibold text-text tabular-nums">{kpi.delivered}</span> من{" "}
-                    <span className="tabular-nums">{kpi.total}</span> {unit === "بند" ? "بند" : "أمر"} اتسلم
+                    <span className="tabular-nums">{kpi.total}</span> {unit === "بند" ? "بند" : "أمر"} مُسلَّم
                   </p>
                 </div>
                 <div className="text-end text-sm">
                   {kpi.late > 0 ? (
                     <p className="font-semibold text-danger tabular-nums">{kpi.late} متأخر عن موعده</p>
                   ) : (
-                    <p className="text-subtext">مفيش تأخير في الخطة</p>
+                    <p className="text-subtext">لا يوجد تأخير في الخطة</p>
                   )}
                 </div>
               </div>
@@ -376,7 +376,7 @@ export default function DashboardClient({
             <section className="eg-card space-y-4 !p-5">
               <SectionHeader title="مراحل التصنيع" description={`بنود خطة ${monthLabel} في كل قسم`} />
               {planItemIds.size === 0 ? (
-                <EmptyState compact message={`مفيش بنود مخططة لـ ${monthLabel}`} />
+                <EmptyState compact message={`لا توجد بنود مخططة لـ ${monthLabel}`} />
               ) : (
                 <ul className="space-y-3.5">
                   {stages.map(st => {
@@ -386,7 +386,7 @@ export default function DashboardClient({
                         <div className="flex items-baseline justify-between gap-3 text-xs">
                           <span className="font-semibold text-text">{st.label}</span>
                           <span className="tabular-nums text-subtext">
-                            <span className="text-success">{st.done}</span> اتعمل
+                            <span className="text-success">{st.done}</span> منجز
                             {st.active > 0 && <> · <span className="text-accent">{st.active} جاري</span></>}
                             {st.stopped > 0 && <> · <span className="text-warning">{st.stopped} متوقف</span></>}
                             <span className="text-muted"> · من {st.total}</span>
@@ -481,14 +481,14 @@ export default function DashboardClient({
               ) : (
                 <EmptyState
                   message={base.length
-                    ? "مفيش حاجة بالحالة دي"
+                    ? "لا يوجد شيء بهذه الحالة"
                     : scope === "plan"
-                      ? `مفيش ${unit === "بند" ? "بنود" : "أوامر"} مخططة لـ ${monthLabel}`
-                      : "مفيش بيانات"}
+                      ? `لا توجد ${unit === "بند" ? "بنود" : "أوامر"} مخططة لـ ${monthLabel}`
+                      : "لا توجد بيانات"}
                   description={!base.length && scope === "plan" && rows.length > 0
-                    ? `اختار شهر تاني من فوق، أو اعرض ${allLabel}.` : undefined}
+                    ? `اختر شهراً آخر من الأعلى، أو اعرض ${allLabel}.` : undefined}
                   action={base.length > 0
-                    ? <button onClick={() => setStatusFilter("الكل")} className="eg-btn-ghost eg-btn-sm">امسح الفلتر</button>
+                    ? <button onClick={() => setStatusFilter("الكل")} className="eg-btn-ghost eg-btn-sm">مسح الفلتر</button>
                     : scope === "plan" && rows.length > 0
                       ? <button onClick={() => { setScope("all"); setStatusFilter("الكل"); }} className="eg-btn-ghost eg-btn-sm">اعرض {allLabel}</button>
                       : undefined}
@@ -534,7 +534,7 @@ export default function DashboardClient({
 
             <section className="eg-card space-y-3 !p-4">
               <SectionHeader
-                title="حضور النهارده"
+                title="حضور اليوم"
                 icon={CalendarCheck}
                 actions={
                   <Link href="/attendance" className="eg-link inline-flex items-center gap-0.5 text-xs">

@@ -34,16 +34,16 @@ export default function ChangePasswordModal({
     e?.preventDefault();
     if (busy) return;
     setError("");
-    if (!email) { setError("مش لاقي الإيميل بتاعك"); return; }
-    if (!current) { setError("اكتب كلمة المرور الحالية"); return; }
-    if (next.length < MIN_LENGTH) { setError(`كلمة المرور الجديدة لازم تكون ${MIN_LENGTH} حروف على الأقل`); return; }
-    if (next === current) { setError("كلمة المرور الجديدة لازم تختلف عن الحالية"); return; }
-    if (next !== confirm) { setError("تأكيد كلمة المرور مش مطابق"); return; }
+    if (!email) { setError("تعذّر العثور على البريد الإلكتروني الخاص بك"); return; }
+    if (!current) { setError("أدخل كلمة المرور الحالية"); return; }
+    if (next.length < MIN_LENGTH) { setError(`يجب أن تتكون كلمة المرور الجديدة من ${MIN_LENGTH} حروف على الأقل`); return; }
+    if (next === current) { setError("يجب أن تختلف كلمة المرور الجديدة عن الحالية"); return; }
+    if (next !== confirm) { setError("تأكيد كلمة المرور غير مطابق"); return; }
 
     setBusy(true);
     // نتأكد من الباسورد الحالي الأول، عشان أي حد يلاقي الجهاز مفتوح ما يقدرش يغيّره
     const { error: signErr } = await supabase.auth.signInWithPassword({ email, password: current });
-    if (signErr) { setBusy(false); setError("كلمة المرور الحالية غلط"); return; }
+    if (signErr) { setBusy(false); setError("كلمة المرور الحالية غير صحيحة"); return; }
 
     const { error: updErr } = await supabase.auth.updateUser({ password: next });
     setBusy(false);
@@ -54,7 +54,7 @@ export default function ChangePasswordModal({
   };
 
   return (
-    <Modal open={open} onClose={close} title="تغيير كلمة المرور" description="للحماية، اكتب كلمة المرور الحالية الأول." size="sm">
+    <Modal open={open} onClose={close} title="تغيير كلمة المرور" description="للحماية، أدخل كلمة المرور الحالية أولًا." size="sm">
       <form onSubmit={submit} className="space-y-4">
         <Field label="كلمة المرور الحالية">
           <input type="password" autoComplete="current-password" value={current} autoFocus
@@ -71,7 +71,7 @@ export default function ChangePasswordModal({
         <FormError>{error}</FormError>
         <button type="submit" disabled={busy} className="eg-btn-primary w-full">
           {busy ? <Spinner /> : <KeyRound className="size-4" />}
-          {busy ? "جاري التغيير..." : "تغيير كلمة المرور"}
+          {busy ? "جارٍ التغيير..." : "تغيير كلمة المرور"}
         </button>
       </form>
     </Modal>

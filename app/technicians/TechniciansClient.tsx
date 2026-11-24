@@ -162,10 +162,10 @@ export default function TechniciansClient({
           ) : (
             <EmptyState
               icon={Users}
-              message={techs.length ? "مفيش فنيين مطابقين للبحث" : "لا يوجد فنيين"}
-              description={techs.length ? "غيّر الدرجة أو امسح البحث علشان تشوف باقي الفنيين." : "ابدأ بإضافة أول فني."}
+              message={techs.length ? "لا يوجد فنيون مطابقون للبحث" : "لا يوجد فنيون"}
+              description={techs.length ? "غيّر الدرجة أو أزل البحث لعرض باقي الفنيين." : "ابدأ بإضافة أول فني."}
               action={techs.length > 0 && filtersActive
-                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">مسح الفلاتر</button>
+                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">إزالة عوامل التصفية</button>
                 : techs.length === 0
                   ? <button onClick={() => setAddOpen(true)} className="eg-btn-primary eg-btn-sm"><Plus className="size-3.5" />إضافة فني</button>
                   : undefined}
@@ -197,7 +197,7 @@ export default function TechniciansClient({
           {role === "manager" && (
             <Field label="القسم" required>
               <select value={formDept} onChange={e => setFormDept(e.target.value)} className="eg-select">
-                <option value="">— اختار القسم —</option>
+                <option value="">— اختر القسم —</option>
                 {["SHEET", "PAINT", "ELEC_ASSEMBLY", "MECH_ASSEMBLY"].map(d => <option key={d} value={d}>{deptLabel(d)}</option>)}
               </select>
             </Field>
@@ -208,7 +208,7 @@ export default function TechniciansClient({
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.name.trim() || !deptEffective} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <UserPlus className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </form>
       </Modal>

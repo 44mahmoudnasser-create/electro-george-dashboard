@@ -57,7 +57,7 @@ export async function sendDeliverySummaries(
   if (groups.length === 0) return { date, sent, skipped };
 
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    throw new Error("GMAIL_USER / GMAIL_APP_PASSWORD مش موجودين في Vercel");
+    throw new Error("GMAIL_USER / GMAIL_APP_PASSWORD غير موجودين في Vercel");
   }
 
   const { data: managers, error: mErr } = await admin
@@ -78,7 +78,7 @@ export async function sendDeliverySummaries(
         .map(m => (m.notify_email || m.email) as string)
         .filter(Boolean),
     ));
-    if (to.length === 0) { skipped.push({ dept: g.dept, reason: "مفيش مدير قسم بإيميل" }); continue; }
+    if (to.length === 0) { skipped.push({ dept: g.dept, reason: "لا يوجد مدير قسم بعنوان بريد إلكتروني" }); continue; }
 
     const label = deptLabel(g.dept);
     const subject = `توريد اليوم — ${label} — ${date}`;
@@ -93,11 +93,11 @@ export async function sendDeliverySummaries(
       from: `"Electro George Factory" <${process.env.GMAIL_USER}>`,
       to,
       subject,
-      text: `${subject}\nعدد البنود اللي اتوردت: ${g.lines.length}\n${g.lines.map(l => `- ${l.item_name}: ${l.qty} ${l.category ?? ""} (أمر ${l.order_no ?? "—"})`).join("\n")}\n\n${link}`,
+      text: `${subject}\nعدد البنود التي وُرِّدت:${g.lines.length}\n${g.lines.map(l => `- ${l.item_name}: ${l.qty} ${l.category ?? ""} (أمر ${l.order_no ?? "—"})`).join("\n")}\n\n${link}`,
       html: `
         <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8">
           <h2 style="margin:0 0 8px">${esc(subject)}</h2>
-          <p style="margin:0 0 12px">عدد البنود اللي اتوردت: <b>${g.lines.length}</b></p>
+          <p style="margin:0 0 12px">عدد البنود التي وُرِّدت: <b>${g.lines.length}</b></p>
           <table style="border-collapse:collapse;font-size:13px;margin-bottom:12px">
             <tr style="background:#f3f4f6">
               <th style="padding:6px 10px;border:1px solid #e5e7eb">أمر الشراء</th>

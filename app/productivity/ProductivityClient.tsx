@@ -82,7 +82,7 @@ export default function ProductivityClient({
   const deleteRecord = async (r: Record_) => {
     const ok = await confirm({
       title: "حذف هذا السجل؟",
-      message: <>هيتحذف سجل <span className="font-semibold text-text">{r.technician?.name ?? "الفني"}</span> بتاريخ <span className="tabular-nums">{r.work_date}</span>.</>,
+      message: <>سيُحذف سجل <span className="font-semibold text-text">{r.technician?.name ?? "الفني"}</span> بتاريخ <span className="tabular-nums">{r.work_date}</span>.</>,
       confirmText: "حذف السجل",
       tone: "danger",
     });
@@ -112,13 +112,13 @@ export default function ProductivityClient({
           <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)}
             aria-label="التاريخ" className="eg-input eg-input-sm w-40" />
           <select value={filterWO} onChange={e => setFilterWO(e.target.value)}
-            aria-label="أمر الشغل" className="eg-select eg-input-sm w-44">
-            <option value="">كل أوامر الشغل</option>
+            aria-label="أمر العمل" className="eg-select eg-input-sm w-44">
+            <option value="">كل أوامر العمل</option>
             {wos.map(w => <option key={w.id} value={w.id}>{w.wo_number}</option>)}
           </select>
           {filtersActive && (
             <button onClick={clearFilters} className="eg-btn-subtle eg-btn-xs">
-              <FilterX className="size-3" />مسح الفلاتر
+              <FilterX className="size-3" />إزالة عوامل التصفية
             </button>
           )}
         </div>
@@ -126,9 +126,9 @@ export default function ProductivityClient({
 
       <PageBody>
         <div className="eg-stagger grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard label="مهام في الفلتر الحالي" value={filtered.length} tone="accent" icon={ListChecks} />
-          <StatCard label="فنيين عملوا" value={techCount} tone="violet" icon={Users} />
-          <StatCard label="أوامر شغل مُنجزة" value={woCount} tone="success" icon={ClipboardCheck} className="col-span-2 sm:col-span-1" />
+          <StatCard label="مهام وفق التصفية الحالية" value={filtered.length} tone="accent" icon={ListChecks} />
+          <StatCard label="فنيون عملوا" value={techCount} tone="violet" icon={Users} />
+          <StatCard label="أوامر عمل مُنجزة" value={woCount} tone="success" icon={ClipboardCheck} className="col-span-2 sm:col-span-1" />
         </div>
 
         <div className="eg-card overflow-hidden !p-0">
@@ -137,7 +137,7 @@ export default function ProductivityClient({
               <table className="eg-table min-w-[720px]">
                 <thead>
                   <tr>
-                    <th>الفني</th><th>أمر الشغل</th><th>التاريخ</th>
+                    <th>الفني</th><th>أمر العمل</th><th>التاريخ</th>
                     <th>المهمة</th><th>ملاحظات</th>
                     <th className="w-12"><span className="sr-only">إجراءات</span></th>
                   </tr>
@@ -170,9 +170,9 @@ export default function ProductivityClient({
             <EmptyState
               icon={BarChart3}
               message="لا توجد سجلات إنتاجية"
-              description={filtersActive ? "غيّر الفلاتر أو امسحها علشان تشوف باقي السجلات." : undefined}
+              description={filtersActive ? "غيّر عوامل التصفية أو أزلها لعرض باقي السجلات." : undefined}
               action={filtersActive
-                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">مسح الفلاتر</button>
+                ? <button onClick={clearFilters} className="eg-btn-ghost eg-btn-sm">إزالة عوامل التصفية</button>
                 : <button onClick={() => setAddOpen(true)} className="eg-btn-primary eg-btn-sm"><Plus className="size-3.5" />تسجيل مهمة</button>}
             />
           )}
@@ -186,13 +186,13 @@ export default function ProductivityClient({
             <Field label="الفني" required>
               <select value={form.tech_id} onChange={e => setForm(f => ({ ...f, tech_id: e.target.value }))}
                 className="eg-select" autoFocus>
-                <option value="">اختر فني...</option>
+                <option value="">اختر الفني...</option>
                 {technicians.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
-            <Field label="أمر الشغل">
+            <Field label="أمر العمل">
               <select value={form.wo_id} onChange={e => setForm(f => ({ ...f, wo_id: e.target.value }))} className="eg-select">
-                <option value="">— بدون أمر شغل —</option>
+                <option value="">— بدون أمر عمل —</option>
                 {wos.map(w => <option key={w.id} value={w.id}>{w.wo_number}</option>)}
               </select>
             </Field>
@@ -211,7 +211,7 @@ export default function ProductivityClient({
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.tech_id || !form.task.trim()} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <ClipboardCheck className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل المهمة"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل المهمة"}
           </button>
         </form>
       </Modal>

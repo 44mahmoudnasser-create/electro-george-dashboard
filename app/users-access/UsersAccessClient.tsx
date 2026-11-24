@@ -39,11 +39,11 @@ export default function UsersAccessClient({ secretaries, departments, initialLin
       <PageHeader
         title="أقسام السكرتارية"
         icon={Building2}
-        subtitle="حدد الأقسام اللي كل سكرتير يقدر يشتغل عليها. القسم الأساسي دايماً مسموح."
+        subtitle="حدِّد الأقسام التي يمكن لكل سكرتير العمل فيها. القسم الأساسي مسموح دائماً."
       />
       <PageBody>
         {secretaries.length === 0 ? (
-          <div className="eg-card p-6 text-center text-sm text-subtext">مفيش سكرتارية مسجلين</div>
+          <div className="eg-card p-6 text-center text-sm text-subtext">لا يوجد سكرتيرون مسجَّلون</div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-xs">

@@ -49,10 +49,10 @@ export default function LocationsClient({ initialLocations, canManage }: {
 
   const validate = (): string => {
     const code = form.code.trim().toUpperCase();
-    if (!CODE_RE.test(code)) return "الكود لازم يكون حروف إنجليزية كبيرة وأرقام و - (من 2 لـ 20 حرف)";
-    if (locations.some(l => l.code === code && l.id !== form.id)) return "الكود ده مستخدم قبل كده";
+    if (!CODE_RE.test(code)) return "يجب أن يتكون الكود من حروف إنجليزية كبيرة وأرقام و- (من 2 إلى 20 حرفًا)";
+    if (locations.some(l => l.code === code && l.id !== form.id)) return "هذا الكود مستخدم مسبقًا";
     if (!form.name.trim()) return "اسم المكان مطلوب";
-    if (form.capacity && !(Number(form.capacity) > 0)) return "السعة لازم تكون رقم أكبر من صفر";
+    if (form.capacity && !(Number(form.capacity) > 0)) return "يجب أن تكون السعة رقمًا أكبر من صفر";
     return "";
   };
 
@@ -98,7 +98,7 @@ export default function LocationsClient({ initialLocations, canManage }: {
       <PageBody>
         {sorted.length === 0 ? (
           <div className="eg-card">
-            <EmptyState icon={MapPin} message="لسه مفيش أماكن" description="كل مكان ليه كود بيعبر عنه، زي A-R1-S2-B3." />
+            <EmptyState icon={MapPin} message="لا توجد أماكن بعد" description="لكل مكان كود يُعبِّر عنه، مثل A-R1-S2-B3." />
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
@@ -161,12 +161,12 @@ export default function LocationsClient({ initialLocations, canManage }: {
           </div>
           <label className="flex items-center gap-2 text-sm text-text">
             <input type="checkbox" checked={form.isQuarantine} onChange={e => setForm(f => ({ ...f, isQuarantine: e.target.checked }))} />
-            ده حجر مرتجعات (المرتجعات بتتسجل فيه قبل التحقق)
+            هذا حجر مرتجعات (تُسجَّل فيه المرتجعات قبل التحقق منها)
           </label>
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className={cn("eg-btn-primary w-full")}>
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </form>
       </Modal>

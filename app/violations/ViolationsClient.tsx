@@ -63,7 +63,7 @@ export default function ViolationsClient({
   const deleteViolation = async (v: Violation) => {
     const ok = await confirm({
       title: "حذف المخالفة؟",
-      message: <>هتتحذف مخالفة <span className="font-semibold text-text">{v.technician?.name ?? "الفني"}</span>{v.date && <> بتاريخ <span className="tabular-nums">{v.date}</span></>}.</>,
+      message: <>ستُحذف مخالفة <span className="font-semibold text-text">{v.technician?.name ?? "الفني"}</span>{v.date && <> بتاريخ <span className="tabular-nums">{v.date}</span></>}.</>,
       confirmText: "حذف المخالفة",
     });
     if (!ok) return;
@@ -93,7 +93,7 @@ export default function ViolationsClient({
         <div className="eg-stagger grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatCard label="إجمالي المخالفات" value={violations.length} tone={violations.length ? "danger" : "muted"} />
           <StatCard label="هذا الشهر" value={violations.filter(v => v.date?.startsWith(thisMonth)).length} tone="warning" />
-          <StatCard label="فنيين عليهم مخالفات" value={new Set(violations.map(v => v.tech_id)).size} className="col-span-2 sm:col-span-1" />
+          <StatCard label="فنيون عليهم مخالفات" value={new Set(violations.map(v => v.tech_id)).size} className="col-span-2 sm:col-span-1" />
         </div>
 
         <div className="eg-card overflow-hidden !p-0">
@@ -131,7 +131,7 @@ export default function ViolationsClient({
             </div>
           ) : (
             <EmptyState
-              message={violations.length ? "مفيش مخالفات مطابقة للبحث" : "لا توجد مخالفات"}
+              message={violations.length ? "لا توجد مخالفات مطابقة للبحث" : "لا توجد مخالفات"}
               action={search ? <button onClick={() => setSearch("")} className="eg-btn-ghost eg-btn-sm">مسح البحث</button> : undefined}
             />
           )}
@@ -144,7 +144,7 @@ export default function ViolationsClient({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="الفني" required>
               <select value={form.tech_id} onChange={e => setForm(f => ({ ...f, tech_id: e.target.value }))} className="eg-select">
-                <option value="">اختر فني...</option>
+                <option value="">اختر الفني...</option>
                 {technicians.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             </Field>
@@ -163,7 +163,7 @@ export default function ViolationsClient({
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.tech_id || !form.reason.trim()} className="eg-btn-danger w-full">
             {saving ? <Spinner /> : <AlertTriangle className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل المخالفة"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل المخالفة"}
           </button>
         </form>
       </Modal>

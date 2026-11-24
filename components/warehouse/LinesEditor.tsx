@@ -25,7 +25,7 @@ export default function LinesEditor({ items, rows, onChange, showBatchSerial = t
             <div className={showBatchSerial ? "col-span-12 sm:col-span-5" : "col-span-10 sm:col-span-8"}>
               <Field label={`الصنف ${idx + 1}`} required>
                 <select value={r.item_id} onChange={e => update(r.key, { item_id: e.target.value, batch: "", serial: "" })} className="eg-select">
-                  <option value="">— اختار —</option>
+                  <option value="">— اختر —</option>
                   {items.map(i => <option key={i.id} value={i.id}>{i.code} — {i.name} ({i.unit})</option>)}
                 </select>
               </Field>
@@ -39,13 +39,13 @@ export default function LinesEditor({ items, rows, onChange, showBatchSerial = t
             {showBatchSerial && (
               <>
                 <div className="col-span-4 sm:col-span-2">
-                  <Field label="باتش" required={!!item?.track_batch}>
+                  <Field label="الدفعة" required={!!item?.track_batch}>
                     <input value={r.batch} disabled={!item?.track_batch}
                       onChange={e => update(r.key, { batch: e.target.value })} className="eg-input" dir="ltr" />
                   </Field>
                 </div>
                 <div className="col-span-3 sm:col-span-2">
-                  <Field label="سيريال" required={!!item?.track_serial}>
+                  <Field label="الرقم التسلسلي" required={!!item?.track_serial}>
                     <input value={r.serial} disabled={!item?.track_serial}
                       onChange={e => update(r.key, { serial: e.target.value })} className="eg-input" dir="ltr" />
                   </Field>

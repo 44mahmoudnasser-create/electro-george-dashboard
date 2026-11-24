@@ -42,7 +42,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
     e?.preventDefault();
     if (saving) return;
     const lines = toRpcLines(rows);
-    if (lines.length === 0) { setError("ضيف صنف واحد على الأقل"); return; }
+    if (lines.length === 0) { setError("أضِف صنفًا واحدًا على الأقل"); return; }
     setSaving(true); setError("");
     const { error: rpcErr } = await supabase.rpc("create_internal_return", {
       p_department: dept, p_note: note.trim() || null, p_lines: lines,
@@ -68,7 +68,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
   const submitVerify = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!verifyFor || saving) return;
-    if (!toLocation) { setError("اختار موقع التخزين اللي هينقل له المقبول"); return; }
+    if (!toLocation) { setError("اختر موقع التخزين الذي سيُنقل إليه المقبول"); return; }
     const lines = verifyFor.lines
       .map(l => ({ line_id: l.id, qty_ok: Number(okQty[l.id] ?? 0) }))
       .filter(l => l.qty_ok > 0);
@@ -89,7 +89,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
       <PageHeader
         title="المرتجعات"
         icon={Undo2}
-        subtitle="المرتجعات بتتسجل في حجر المرتجعات لحد ما تتحقق منها"
+        subtitle="تُسجَّل المرتجعات في حجر المرتجعات إلى حين التحقق منها"
         actions={canCreate ? (
           <button type="button" onClick={openCreate} className="eg-btn-primary eg-btn-sm">
             <Plus className="size-3.5" />مرتجع جديد
@@ -98,7 +98,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
       />
       <PageBody>
         {returns.length === 0 ? (
-          <div className="eg-card"><EmptyState icon={Undo2} message="لسه مفيش مرتجعات" /></div>
+          <div className="eg-card"><EmptyState icon={Undo2} message="لا توجد مرتجعات بعد" /></div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
             <table className="eg-table min-w-[760px]">
@@ -156,7 +156,7 @@ export default function ReturnsClient({ items, locations, returns, departments, 
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل المرتجع"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل المرتجع"}
           </button>
         </form>
       </Modal>
@@ -178,15 +178,15 @@ export default function ReturnsClient({ items, locations, returns, departments, 
           ))}
           <Field label="موقع التخزين للمقبول" required>
             <select value={toLocation} onChange={e => setToLocation(e.target.value)} className="eg-select">
-              <option value="">— اختار —</option>
+              <option value="">— اختر —</option>
               {locations.map(l => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
             </select>
           </Field>
-          <p className="text-xs text-subtext">الكمية غير المقبولة بتفضل في حجر المرتجعات.</p>
+          <p className="text-xs text-subtext">تبقى الكمية غير المقبولة في حجر المرتجعات.</p>
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <ShieldCheck className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تأكيد التحقق"}
+            {saving ? "جارٍ الحفظ..." : "تأكيد التحقق"}
           </button>
         </form>
       </Modal>

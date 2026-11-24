@@ -57,7 +57,7 @@ export async function buildExpectedInvoice(allWos: InvoiceWO[], allItems: Invoic
   const wos = allWos.filter(w => wosWithItems.has(w.id));
 
   const res = await fetch("/templates/expected-invoice-template.xlsx");
-  if (!res.ok) throw new Error("مش لاقي قالب الـ Excel");
+  if (!res.ok) throw new Error("تعذّر العثور على قالب ملف Excel");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(await res.arrayBuffer());
   const ws = wb.worksheets[0];

@@ -7,7 +7,7 @@ export function Skeleton({ className }: { className?: string }) {
 // هيكل صفحة عام بيظهر وإحنا مستنيين بيانات الصفحة من السيرفر
 export function PageSkeleton() {
   return (
-    <div role="status" aria-label="جاري تحميل الصفحة" className="min-h-full animate-fade-in [animation-delay:120ms]">
+    <div role="status" aria-label="جارٍ تحميل الصفحة" className="min-h-full animate-fade-in [animation-delay:120ms]">
       <div className="border-b border-border/60 px-4 py-4 md:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">

@@ -13,9 +13,9 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-danger/10 text-danger ring-1 ring-inset ring-danger/25">
           <AlertTriangle className="size-6" />
         </span>
-        <h1 className="mt-4 text-base font-bold text-text">حصلت مشكلة وإحنا بنفتح الصفحة</h1>
+        <h1 className="mt-4 text-base font-bold text-text">حدثت مشكلة أثناء فتح الصفحة</h1>
         <p className="mt-1.5 text-sm leading-6 text-subtext">
-          جرّب تاني. لو المشكلة فضلت موجودة، ابعت الرسالة دي للمسؤول عن النظام.
+          حاول مرة أخرى. إذا استمرت المشكلة، أرسل هذه الرسالة إلى مسؤول النظام.
         </p>
         {error.message && (
           <p dir="ltr" className="mt-3 break-words rounded-lg border border-border/70 bg-card2/70 px-3 py-2 text-start font-mono text-[11px] text-subtext">

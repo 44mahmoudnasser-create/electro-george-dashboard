@@ -109,7 +109,7 @@ export default function SkillsClient({ initialSkills, role }: { initialSkills: S
             <EmptyState
               icon={Wrench}
               message="لا توجد مهارات مسجلة بعد"
-              description="أضف المهارات وبعدين اربطها بالفنيين من صفحة كل فني."
+              description="أضف المهارات، ثم اربطها بالفنيين من صفحة كل فني."
               action={
                 <button onClick={() => setAddOpen(true)} className="eg-btn-primary eg-btn-sm">
                   <Plus className="size-3.5" />إضافة مهارة
@@ -155,7 +155,7 @@ export default function SkillsClient({ initialSkills, role }: { initialSkills: S
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs text-subtext">لا يوجد فنيين بهذه المهارة بعد</p>
+                    <p className="mt-2 text-xs text-subtext">لا يوجد فنيون بهذه المهارة بعد</p>
                   )}
                 </div>
               );
@@ -169,12 +169,12 @@ export default function SkillsClient({ initialSkills, role }: { initialSkills: S
         <form onSubmit={addSkill} className="space-y-4">
           <Field label="اسم المهارة" required>
             <input value={newName} onChange={e => setNewName(e.target.value)}
-              className="eg-input" placeholder="مثال: لحام كهربي" autoFocus />
+              className="eg-input" placeholder="مثال: لحام كهربائي" autoFocus />
           </Field>
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !newName.trim()} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </form>
       </Modal>
@@ -189,7 +189,7 @@ export default function SkillsClient({ initialSkills, role }: { initialSkills: S
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !editName.trim()} className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ التعديل"}
+            {saving ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>

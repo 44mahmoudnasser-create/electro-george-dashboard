@@ -29,7 +29,7 @@ const formatDate = (iso: string) => {
 
 export async function buildDispenseNote(input: DispenseNoteInput): Promise<Blob> {
   const res = await fetch("/templates/dispense-note-template.docx");
-  if (!res.ok) throw new Error("مش لاقي قالب إذن الصرف");
+  if (!res.ok) throw new Error("تعذّر العثور على قالب إذن الصرف");
   const buf = await res.arrayBuffer();
 
   // المنصرف والمنصرف بالحروف بيتسيبوا فاضيين في الإذن المطبوع (بيتملوا بالإيد)

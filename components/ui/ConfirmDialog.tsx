@@ -67,7 +67,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 <Icon className="size-5" />
               </span>
               <div className="pt-1 text-sm leading-6 text-subtext">
-                {pending.message ?? (danger ? "الإجراء ده مش هينفع يترجع." : "متأكد إنك عايز تكمل؟")}
+                {pending.message ?? (danger ? "لا يمكن التراجع عن هذا الإجراء." : "هل أنت متأكد من المتابعة؟")}
               </div>
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

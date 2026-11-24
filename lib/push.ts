@@ -14,7 +14,7 @@ function urlBase64ToUint8Array(base64String: string) {
 
 export async function subscribeToPush(userId: string) {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-    throw new Error("المتصفح ده مش بيدعم الإشعارات");
+    throw new Error("هذا المتصفح لا يدعم الإشعارات");
   }
 
   const permission = await Notification.requestPermission();

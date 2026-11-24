@@ -50,10 +50,10 @@ export default function TransfersClient({ balances, locations, transfers, canTra
   const save = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (saving) return;
-    if (!fromLocation) { setError("اختار الموقع اللي هتنقل منه"); return; }
-    if (selected.length === 0) { setError("حدد بند واحد على الأقل وكمية"); return; }
-    if (selected.some(x => x.qty > x.b.qty_available)) { setError("فيه كمية أكبر من المتاح في الموقع"); return; }
-    if (!toLocation) { setError("اختار موقع الوصول"); return; }
+    if (!fromLocation) { setError("اختر الموقع الذي سيُنقل منه"); return; }
+    if (selected.length === 0) { setError("حدّد بندًا واحدًا على الأقل وكميته"); return; }
+    if (selected.some(x => x.qty > x.b.qty_available)) { setError("توجد كمية أكبر من المتاح في الموقع"); return; }
+    if (!toLocation) { setError("اختر موقع الوصول"); return; }
 
     setSaving(true); setError("");
     let done = 0;
@@ -69,7 +69,7 @@ export default function TransfersClient({ balances, locations, transfers, canTra
       });
       if (rpcErr) {
         setSaving(false);
-        setError(`${whError(rpcErr.message)} — اتنقل ${done} بند قبل الخطأ ده`);
+        setError(`${whError(rpcErr.message)} — نُقل ${done} بند قبل هذا الخطأ`);
         router.refresh();
         return;
       }
@@ -83,20 +83,20 @@ export default function TransfersClient({ balances, locations, transfers, canTra
 
   return (
     <Page width="6xl">
-      <PageHeader title="التحويلات الداخلية" icon={ArrowLeftRight} subtitle="نقل بنود من موقع لموقع تاني" />
+      <PageHeader title="التحويلات الداخلية" icon={ArrowLeftRight} subtitle="نقل بنود من موقع إلى موقع آخر" />
       <PageBody>
         {canTransfer && (
           <form onSubmit={save} className="eg-card mb-6 space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="من موقع" required>
                 <select value={fromLocation} onChange={e => { setFromLocation(e.target.value); setQtys({}); }} className="eg-select">
-                  <option value="">— اختار الموقع —</option>
+                  <option value="">— اختر الموقع —</option>
                   {fromOptions.map(l => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
                 </select>
               </Field>
               <Field label="إلى موقع" required>
                 <select value={toLocation} onChange={e => setToLocation(e.target.value)} className="eg-select">
-                  <option value="">— اختار —</option>
+                  <option value="">— اختر —</option>
                   {locations.filter(l => String(l.id) !== fromLocation).map(l => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
                 </select>
               </Field>
@@ -104,12 +104,12 @@ export default function TransfersClient({ balances, locations, transfers, canTra
 
             {fromLocation && (
               lines.length === 0 ? (
-                <EmptyState compact message="مفيش أرصدة متاحة في الموقع ده" />
+                <EmptyState compact message="لا توجد أرصدة متاحة في هذا الموقع" />
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-border/70">
                   <table className="eg-table min-w-[620px]">
                     <thead>
-                      <tr><th>الصنف</th><th>باتش</th><th>سيريال</th><th className="w-24">المتاح</th><th className="w-32">الكمية المحولة</th></tr>
+                      <tr><th>الصنف</th><th>الدفعة</th><th>الرقم التسلسلي</th><th className="w-24">المتاح</th><th className="w-32">الكمية المحولة</th></tr>
                     </thead>
                     <tbody>
                       {lines.map(b => (
@@ -138,14 +138,14 @@ export default function TransfersClient({ balances, locations, transfers, canTra
             <FormError>{error}</FormError>
             <button type="submit" disabled={saving || selected.length === 0} className="eg-btn-primary w-full">
               {saving ? <Spinner /> : <Save className="size-4" />}
-              {saving ? "جاري التحويل..." : `تنفيذ التحويل (${selected.length} بند)`}
+              {saving ? "جارٍ التحويل..." : `تنفيذ التحويل (${selected.length} بند)`}
             </button>
           </form>
         )}
 
         <h2 className="mb-2 text-sm font-semibold text-text">آخر التحويلات</h2>
         {transfers.length === 0 ? (
-          <div className="eg-card"><EmptyState message="لسه مفيش تحويلات" /></div>
+          <div className="eg-card"><EmptyState message="لا توجد تحويلات بعد" /></div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
             <table className="eg-table min-w-[640px]">

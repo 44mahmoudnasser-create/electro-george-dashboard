@@ -2,7 +2,7 @@ export default function manifest() {
   return {
     name: "مصنع إلكترو جورج — نظام إدارة المصنع",
     short_name: "Electro George",
-    description: "نظام إدارة المصنع: الصاج والدهان والتجميع والعمالة والعهد وأوامر الشغل",
+    description: "نظام إدارة المصنع: الصاج والدهان والتجميع والعمالة والعهد وأوامر العمل",
     start_url: "/",
     display: "standalone",
     background_color: "#0b0d12",

@@ -91,7 +91,7 @@ export async function notifyDepartment(input: NotifyInput) {
     .filter(e => toEmails.indexOf(e) === -1);
 
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    console.error("GMAIL_USER / GMAIL_APP_PASSWORD مش موجودين في Vercel");
+    console.error("GMAIL_USER / GMAIL_APP_PASSWORD غير موجودين في Vercel");
   } else if (toEmails.length || ccEmails.length) {
     try {
       const transporter = nodemailer.createTransport({

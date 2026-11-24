@@ -171,8 +171,8 @@ export default function PurchasesClient({
     e?.preventDefault();
     if (saving) return;
     const validItems = newOrderItems.filter(it => it.item_name.trim());
-    if (validItems.length === 0) { setNewOrderError("لازم بند واحد على الأقل بيه اسم صنف"); return; }
-    if (newOrder.images.length === 0) { setNewOrderError("لازم صورة واحدة على الأقل للأمر"); return; }
+    if (validItems.length === 0) { setNewOrderError("يجب إدخال بند واحد على الأقل باسم صنف"); return; }
+    if (newOrder.images.length === 0) { setNewOrderError("يجب إرفاق صورة واحدة على الأقل للأمر"); return; }
     setNewOrderError("");
     setSaving(true);
 
@@ -223,7 +223,7 @@ export default function PurchasesClient({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ orderId: order.id }),
     }).catch(() => {});
-    if (images.length < newOrder.images.length) toast.error("الأمر اتحفظ بس بعض الصور ماتحفظتش، ضيفها من تعديل الأمر");
+    if (images.length < newOrder.images.length) toast.error("حُفظ الأمر، لكن تعذّر حفظ بعض الصور، أضِفها من تعديل الأمر");
     else toast.success("تم حفظ أمر الشراء");
   };
 
@@ -240,7 +240,7 @@ export default function PurchasesClient({
   const submitEditOrder = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!editOrder || saving) return;
-    if (editOrder.images.length + editOrderForm.images.length === 0) { toast.error("لازم صورة واحدة على الأقل للأمر"); return; }
+    if (editOrder.images.length + editOrderForm.images.length === 0) { toast.error("يجب إرفاق صورة واحدة على الأقل للأمر"); return; }
     setSaving(true);
     const payload = {
       order_no: editOrderForm.order_no.trim() || null,
@@ -266,10 +266,10 @@ export default function PurchasesClient({
   // حذف صورة محفوظة من الأمر (لازم يفضل صورة واحدة على الأقل)
   const removeOrderImage = async (img: OrderImage) => {
     if (!editOrder) return;
-    if (editOrder.images.length + editOrderForm.images.length <= 1) { toast.error("لازم يفضل صورة واحدة على الأقل"); return; }
+    if (editOrder.images.length + editOrderForm.images.length <= 1) { toast.error("يجب أن تبقى صورة واحدة على الأقل"); return; }
     const ok = await confirm({
       title: "حذف هذه الصورة؟",
-      message: "هتتشال الصورة من أمر الشراء.",
+      message: "ستُزال الصورة من أمر الشراء.",
       confirmText: "حذف الصورة",
       tone: "danger",
     });
@@ -352,7 +352,7 @@ export default function PurchasesClient({
   // ---------------------------------------------------------------------
   const openReceive = (orderId: number, list: PurchaseItem[]) => {
     const open = list.filter(it => isOpenItem(it.status));
-    if (open.length === 0) { toast.error("مفيش بنود مفتوحة للتوريد"); return; }
+    if (open.length === 0) { toast.error("لا توجد بنود مفتوحة للتوريد"); return; }
     setReceiveOrderId(orderId);
     setReceiveItems(open);
     setReceiveQty(Object.fromEntries(open.map(it => [it.id, String(Math.max(0, it.quantity - it.received_qty))])));
@@ -375,10 +375,10 @@ export default function PurchasesClient({
     e?.preventDefault();
     if (receiveOrderId == null || saving) return;
     const rows = receiveRows.filter(r => r.now > 0);
-    if (rows.length === 0) { toast.error("ادخل كمية أكبر من صفر"); return; }
+    if (rows.length === 0) { toast.error("أدخل كمية أكبر من صفر"); return; }
     const ok = await confirm({
       title: rows.length === 1 ? "تسجيل التوريد؟" : `تسجيل توريد ${rows.length} بند؟`,
-      message: <>هيتسجل التوريد بتاريخ النهاردة، والبنود اللي اتوردت كلها هتتقفل كـ <span className="font-semibold text-text">تم التوريد</span>، والباقي كـ <span className="font-semibold text-text">تم التوريد جزئيا</span>.</>,
+      message: <>سيُسجَّل التوريد بتاريخ اليوم، وستُغلق البنود التي وردت كاملةً بحالة <span className="font-semibold text-text">تم التوريد</span>، والباقي بحالة <span className="font-semibold text-text">تم التوريد جزئيا</span>.</>,
       confirmText: "تسجيل التوريد",
     });
     if (!ok) return;
@@ -394,7 +394,7 @@ export default function PurchasesClient({
       .from("purchase_item_receipts")
       .insert(rows.map(r => ({ purchase_item_id: r.item.id, qty: r.now, received_on: todayStr })))
       .select("id, purchase_item_id, qty, received_on");
-    if (receiptErr) toast.error(`تم تحديث البنود بس سجل التوريد ماتسجلش: ${receiptErr.message}`);
+    if (receiptErr) toast.error(`تم تحديث البنود، لكن تعذّر تسجيل سجل التوريد: ${receiptErr.message}`);
     const newReceipts = (savedReceipts ?? []) as { id: number; purchase_item_id: number; qty: number; received_on: string }[];
 
     const byId = new Map(rows.map(r => [r.item.id, r]));
@@ -442,7 +442,7 @@ export default function PurchasesClient({
   const removeItem = async (orderId: number, item: PurchaseItem) => {
     const ok = await confirm({
       title: "حذف هذا البند؟",
-      message: <>هيتحذف بند <span className="font-semibold text-text">{item.item_name}</span> من أمر الشراء.</>,
+      message: <>سيُحذف البند <span className="font-semibold text-text">{item.item_name}</span> من أمر الشراء.</>,
       confirmText: "حذف البند",
       tone: "danger",
     });
@@ -457,11 +457,11 @@ export default function PurchasesClient({
   const removeOrder = async (order: PurchaseOrder) => {
     const n = order.purchase_items.length;
     const ok = await confirm({
-      title: "حذف أمر الشراء ده بكل بنوده؟",
+      title: "حذف أمر الشراء بكل بنوده؟",
       message: (
         <>
-          هيتحذف أمر الشراء <span className="font-semibold text-text">{orderLabel(order)}</span>
-          {n > 0 ? <> ومعاه <span className="tabular-nums">{n}</span> بند</> : null}.
+          سيُحذف أمر الشراء <span className="font-semibold text-text">{orderLabel(order)}</span>
+          {n > 0 ? <> ويتضمن <span className="tabular-nums">{n}</span> بند</> : null}.
         </>
       ),
       confirmText: "حذف الأمر",
@@ -491,7 +491,7 @@ export default function PurchasesClient({
       const res = await fetch("/api/purchases/delivery-summary", { method: "POST" });
       const json = await res.json();
       if (!res.ok) { toast.error(json.error ?? "تعذّر إرسال الملخص"); return; }
-      if (json.sent.length === 0) { toast.success("مفيش توريد النهارده، ماتبعتش ملخص"); return; }
+      if (json.sent.length === 0) { toast.success("لا يوجد توريد اليوم، ولم يُرسل ملخص"); return; }
       toast.success(`تم إرسال ملخص ${json.sent.length} قسم`);
     } catch {
       toast.error("تعذّر إرسال الملخص");
@@ -501,7 +501,7 @@ export default function PurchasesClient({
   };
   const summaryButton = !canReceive ? undefined : (
     <button type="button" onClick={sendSummary} disabled={sendingSummary} className="eg-btn-ghost eg-btn-sm">
-      <Send className="size-3.5" />{sendingSummary ? "جاري الإرسال..." : "إرسال ملخص"}
+      <Send className="size-3.5" />{sendingSummary ? "جارٍ الإرسال..." : "إرسال ملخص"}
     </button>
   );
 
@@ -519,8 +519,8 @@ export default function PurchasesClient({
           <div className="eg-card">
             <EmptyState
               icon={ShoppingCart}
-              message="لسه مفيش أوامر شراء"
-              description={isPurchaseDept ? "مفيش أوامر شراء دلوقتي." : "ابدأ بإضافة أول أمر شراء ببنوده وصور الفاتورة."}
+              message="لا توجد أوامر شراء بعد"
+              description={isPurchaseDept ? "لا توجد أوامر شراء حالياً." : "ابدأ بإضافة أول أمر شراء مع بنوده وصور الفاتورة."}
               action={newOrderButton}
             />
           </div>
@@ -539,7 +539,7 @@ export default function PurchasesClient({
                       </span>
                       {order.work_order?.wo_number
                         ? <span className="font-mono text-[13px] font-semibold text-accent">{order.work_order.wo_number}</span>
-                        : <span className="text-xs text-subtext">بدون أمر شغل</span>}
+                        : <span className="text-xs text-subtext">بدون أمر عمل</span>}
                       <span className="text-xs text-subtext">
                         طلب بتاريخ <span className="tabular-nums">{order.request_date}</span>
                       </span>
@@ -686,7 +686,7 @@ export default function PurchasesClient({
                                     .map((rc, i) => (
                                       <tr key={rc.id} className="bg-card2/30">
                                         {canReceive && <td />}
-                                        <td className="ps-8 text-xs text-subtext">↳ توريدة {i + 1}</td>
+                                        <td className="ps-8 text-xs text-subtext">↳ دفعة {i + 1}</td>
                                         <td className="tabular-nums text-xs">{rc.qty}</td>
                                         <td />
                                         <td />
@@ -792,14 +792,14 @@ export default function PurchasesClient({
               </div>
             ))}
             <button type="button" onClick={addNewOrderRow} className="eg-btn-ghost eg-btn-sm w-full border-dashed">
-              <Plus className="size-3.5" />إضافة بند تاني
+              <Plus className="size-3.5" />إضافة بند آخر
             </button>
           </div>
 
           <FormError>{newOrderError}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ أمر الشراء"}
+            {saving ? "جارٍ الحفظ..." : "حفظ أمر الشراء"}
           </button>
         </form>
       </Modal>
@@ -812,7 +812,7 @@ export default function PurchasesClient({
             wos={wos} currentImages={editOrder?.images ?? []} onRemoveCurrent={removeOrderImage} autoFocus />
           <button type="submit" disabled={saving} className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ التعديل"}
+            {saving ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>
@@ -820,7 +820,7 @@ export default function PurchasesClient({
       {/* تسجيل التوريد: كامل أو جزئي بالكمية */}
       <Modal open={receiveOrderId !== null} onClose={closeReceive} title="تسجيل التوريد"
         description={receiveOrder
-          ? <>أمر الشراء <span className="font-mono">{orderLabel(receiveOrder)}</span> — اكتب الكمية اللي وصلت دلوقتي لكل بند</>
+          ? <>أمر الشراء <span className="font-mono">{orderLabel(receiveOrder)}</span> — أدخل الكمية الواصلة الآن لكل بند</>
           : undefined}>
         <form onSubmit={submitReceive} className="space-y-4">
           <div className="overflow-x-auto">
@@ -829,8 +829,8 @@ export default function PurchasesClient({
                 <tr>
                   <th>الصنف</th>
                   <th className="w-20">المطلوب</th>
-                  <th className="w-24">المستلم قبل كده</th>
-                  <th className="w-32">وصل دلوقتي</th>
+                  <th className="w-24">المستلم سابقاً</th>
+                  <th className="w-32">الواصل الآن</th>
                 </tr>
               </thead>
               <tbody>
@@ -846,7 +846,7 @@ export default function PurchasesClient({
                         onChange={e => setReceiveQty(prev => ({ ...prev, [r.item.id]: e.target.value }))}
                         className="eg-input tabular-nums" />
                       <p className="mt-1 text-[11px] text-subtext">
-                        {r.now > 0 && r.total >= r.item.quantity ? "هيتقفل كـ تم التوريد" : r.now > 0 ? "توريد جزئي" : "المتبقي " + r.remaining}
+                        {r.now > 0 && r.total >= r.item.quantity ? "سيُغلق بحالة تم التوريد" : r.now > 0 ? "توريد جزئي" : "المتبقي " + r.remaining}
                       </p>
                     </td>
                   </tr>
@@ -854,10 +854,10 @@ export default function PurchasesClient({
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-subtext">إجمالي الكمية المسجلة دلوقتي: <span className="font-semibold tabular-nums text-text">{receiveTotal}</span></p>
+          <p className="text-xs text-subtext">إجمالي الكمية المسجلة الآن: <span className="font-semibold tabular-nums text-text">{receiveTotal}</span></p>
           <button type="submit" disabled={saving || receiveTotal <= 0} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <PackageCheck className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل التوريد"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل التوريد"}
           </button>
         </form>
       </Modal>
@@ -871,7 +871,7 @@ export default function PurchasesClient({
           </Field>
           <button type="submit" disabled={saving} className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ التاريخ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ التاريخ"}
           </button>
         </form>
       </Modal>
@@ -885,7 +885,7 @@ export default function PurchasesClient({
           <ItemFields value={addItemForm} onChange={patch => setAddItemForm(f => ({ ...f, ...patch }))} autoFocus showStatus={isManager} />
           <button type="submit" disabled={saving || !addItemForm.item_name.trim()} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ البند"}
+            {saving ? "جارٍ الحفظ..." : "حفظ البند"}
           </button>
         </form>
       </Modal>
@@ -896,7 +896,7 @@ export default function PurchasesClient({
           <ItemFields value={editItemForm} onChange={patch => setEditItemForm(f => ({ ...f, ...patch }))} autoFocus />
           <button type="submit" disabled={saving} className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ التعديل"}
+            {saving ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>
@@ -962,9 +962,9 @@ function OrderFields({ value, onChange, wos, currentImages, onRemoveCurrent, aut
           <input value={value.order_no} onChange={e => onChange({ order_no: e.target.value })}
             placeholder="مثال: 125 أو PO-2026-01" className="eg-input" autoFocus={autoFocus} />
         </Field>
-        <Field label="أمر الشغل">
+        <Field label="أمر العمل">
           <select value={value.wo_id} onChange={e => onChange({ wo_id: e.target.value })} className="eg-select">
-            <option value="">— بدون أمر شغل —</option>
+            <option value="">— بدون أمر عمل —</option>
             {wos.map(w => <option key={w.id} value={w.id}>{w.wo_number}</option>)}
           </select>
         </Field>

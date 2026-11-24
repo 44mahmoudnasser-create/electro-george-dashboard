@@ -15,9 +15,9 @@ export const MECH_STATUSES = [
   { key: "New", label: "جديد", cls: "bg-card2 text-subtext" },
   { key: "Partially Ready", label: "جاهز جزئياً", cls: "bg-accent/15 text-accent" },
   { key: "Ready to Start", label: "جاهز للبدء", cls: "bg-success/15 text-success" },
-  { key: "In Progress", label: "جاري", cls: "bg-accent/25 text-accent" },
-  { key: "Partially Blocked", label: "متعطل جزئياً", cls: "bg-warning/15 text-warning" },
-  { key: "Blocked", label: "متعطل", cls: "bg-danger/15 text-danger" },
+  { key: "In Progress", label: "جارٍ", cls: "bg-accent/25 text-accent" },
+  { key: "Partially Blocked", label: "معطَّل جزئياً", cls: "bg-warning/15 text-warning" },
+  { key: "Blocked", label: "معطَّل", cls: "bg-danger/15 text-danger" },
   { key: "Packing", label: "تعبئة", cls: "bg-accent/15 text-accent" },
   { key: "Finished", label: "منتهي", cls: "bg-success/25 text-success" },
   { key: "Closed", label: "مغلق", cls: "bg-card2 text-subtext" },
@@ -156,10 +156,10 @@ export default function AssemblyMonitoringClient({
     if (groupFilter !== "الكل" && String(r.groupId ?? "none") !== groupFilter) return false;
     if (statusFilter !== "الكل" && r.current !== statusFilter) return false;
     if (priorityFilter !== "الكل" && r.priority !== priorityFilter) return false;
-    if (shortageFilter === "فيه نواقص" && r.openShortages === 0) return false;
-    if (shortageFilter === "مفيش نواقص" && r.openShortages > 0) return false;
-    if (deliveredFilter === "اتسلم" && !r.delivered) return false;
-    if (deliveredFilter === "لسه" && r.delivered) return false;
+    if (shortageFilter === "توجد نواقص" && r.openShortages === 0) return false;
+    if (shortageFilter === "لا توجد نواقص" && r.openShortages > 0) return false;
+    if (deliveredFilter === "تم التسليم" && !r.delivered) return false;
+    if (deliveredFilter === "لم يُسلَّم" && r.delivered) return false;
     if (hideFinished && ["Finished", "Closed"].includes(r.current)) return false;
     return true;
   }).sort((a, b) => {
@@ -192,23 +192,23 @@ export default function AssemblyMonitoringClient({
 
   const assignGroup = (r: any, groupId: string) =>
     run(() => supabase.from("item_assembly").upsert({ item_id: r.id, group_id: groupId ? Number(groupId) : null }, { onConflict: "item_id" }),
-      "اتحدّد الجروب");
+      "تم تحديد المجموعة");
 
   const saveDelivery = (r: any, date: string, note: string) =>
     run(() => supabase.from("item_assembly").upsert({
       item_id: r.id, customer_delivered_at: date || null, delivery_notes: note.trim() || null,
-    }, { onConflict: "item_id" }), "اتحفظ التسليم للعميل");
+    }, { onConflict: "item_id" }), "حُفظ التسليم للعميل");
 
   const setProgress = (prodId: number, qty: number) =>
-    run(() => supabase.rpc("set_assembly_progress", { p_prod_id: prodId, p_qty: qty }), "اتحدّث التقدم");
+    run(() => supabase.rpc("set_assembly_progress", { p_prod_id: prodId, p_qty: qty }), "تم تحديث التقدم");
 
   const addShortage = (r: any, source: "sheet" | "bom", sourceId: number, qty: number, note: string) =>
     run(() => supabase.from("assembly_shortages").insert({
       item_id: r.id, source, source_id: sourceId, qty, note: note.trim() || null,
-    }), "اتضاف النقص");
+    }), "أُضيف النقص");
 
   const resolveShortage = (id: number) =>
-    run(() => supabase.from("assembly_shortages").update({ resolved_at: new Date().toISOString() }).eq("id", id), "اتقفل النقص");
+    run(() => supabase.from("assembly_shortages").update({ resolved_at: new Date().toISOString() }).eq("id", id), "أُغلق النقص");
 
   /* ═══════════════ العرض ═══════════════ */
 
@@ -230,8 +230,8 @@ export default function AssemblyMonitoringClient({
             <input value={search} onChange={e => setSearch(e.target.value)} className="eg-input !py-1.5 !text-xs pr-8 w-52" placeholder="بحث بالأمر أو الوصف أو العميل" />
           </div>
           <select value={groupFilter} onChange={e => setGroupFilter(e.target.value)} className="eg-select !py-1.5 !text-xs w-36">
-            <option value="الكل">كل الجروبات</option>
-            <option value="none">بدون جروب</option>
+            <option value="الكل">كل المجموعات</option>
+            <option value="none">بدون مجموعة</option>
             {groups.map(g => <option key={g.id} value={String(g.id)}>{g.name}</option>)}
           </select>
           <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="eg-select !py-1.5 !text-xs w-40">
@@ -244,13 +244,13 @@ export default function AssemblyMonitoringClient({
           </select>
           <select value={shortageFilter} onChange={e => setShortageFilter(e.target.value)} className="eg-select !py-1.5 !text-xs w-32">
             <option value="الكل">كل النواقص</option>
-            <option>فيه نواقص</option>
-            <option>مفيش نواقص</option>
+            <option>توجد نواقص</option>
+            <option>لا توجد نواقص</option>
           </select>
           <select value={deliveredFilter} onChange={e => setDeliveredFilter(e.target.value)} className="eg-select !py-1.5 !text-xs w-36">
             <option value="الكل">التسليم للعميل</option>
-            <option value="لسه">لسه ماتسلمش</option>
-            <option value="اتسلم">اتسلم</option>
+            <option value="لم يُسلَّم">لم يُسلَّم بعد</option>
+            <option value="تم التسليم">تم التسليم</option>
           </select>
           <button type="button" onClick={() => setHideFinished(v => !v)} aria-pressed={hideFinished}
             className={`eg-btn-ghost !py-1.5 !text-xs ${hideFinished ? "!border-accent !text-accent" : ""}`}>
@@ -264,8 +264,8 @@ export default function AssemblyMonitoringClient({
           <div className="eg-card flex flex-wrap items-center gap-3 !p-3">
             <span className="text-sm text-text">تم تحديد <span className="font-bold tabular-nums">{bulkSel.size}</span> بند</span>
             <select value={bulkGroup} onChange={e => setBulkGroup(e.target.value)} disabled={busy}
-              aria-label="اختار الجروب" className="eg-select !py-1.5 !text-xs w-56">
-              <option value="">— اختار الجروب —</option>
+              aria-label="اختر المجموعة" className="eg-select !py-1.5 !text-xs w-56">
+              <option value="">— اختر المجموعة —</option>
               {groups.filter(g => g.active !== false).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
             <button type="button" disabled={busy || !bulkGroup}
@@ -273,11 +273,11 @@ export default function AssemblyMonitoringClient({
                 const ok = await run(() => supabase.from("item_assembly").upsert(
                   Array.from(bulkSel).map(id => ({ item_id: id, group_id: Number(bulkGroup) })),
                   { onConflict: "item_id" }
-                ), `اتسجلت ${bulkSel.size} بند على الجروب`);
+                ), `سُجّل ${bulkSel.size} بند على المجموعة`);
                 if (ok) { setBulkSel(new Set()); setBulkGroup(""); }
               }}
               className="eg-btn-primary !py-1.5 !text-xs disabled:opacity-40">
-              تسجيل على الجروب
+              تسجيل على المجموعة
             </button>
             <button type="button" onClick={() => setBulkSel(new Set())} className="eg-btn-ghost !py-1.5 !text-xs">إلغاء التحديد</button>
           </div>
@@ -292,13 +292,13 @@ export default function AssemblyMonitoringClient({
         {/* ═══ KPI ═══ */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <Kpi label="بنود مفتوحة" value={kpi.open} />
-          <Kpi label="جاري" value={kpi.inProgress} tone="accent" />
-          <Kpi label="متعطل جزئياً" value={kpi.partBlocked} tone="warning" />
-          <Kpi label="متعطل" value={kpi.blocked} tone="danger" />
+          <Kpi label="جارٍ" value={kpi.inProgress} tone="accent" />
+          <Kpi label="معطَّل جزئياً" value={kpi.partBlocked} tone="warning" />
+          <Kpi label="معطَّل" value={kpi.blocked} tone="danger" />
           <Kpi label="منتهي" value={kpi.finished} tone="success" />
           <Kpi label="في التعبئة" value={kpi.packing} tone="accent" />
-          <Kpi label="منتظر صاج" value={kpi.waitSheet} tone="warning" />
-          <Kpi label="منتظر BOM" value={kpi.waitBom} tone="warning" />
+          <Kpi label="بانتظار الصاج" value={kpi.waitSheet} tone="warning" />
+          <Kpi label="بانتظار BOM" value={kpi.waitBom} tone="warning" />
         </div>
 
         {/* ═══ الجدول ═══ */}
@@ -319,7 +319,7 @@ export default function AssemblyMonitoringClient({
                     <th className="px-3 py-2 text-right font-semibold">الأمر</th>
                     <th className="px-3 py-2 text-right font-semibold">البند</th>
                     <th className="px-3 py-2 text-center font-semibold">الكمية</th>
-                    <th className="px-3 py-2 text-right font-semibold">الجروب</th>
+                    <th className="px-3 py-2 text-right font-semibold">المجموعة</th>
                     <th className="px-3 py-2 text-right font-semibold">المشرف</th>
                     <th className="px-3 py-2 text-right font-semibold">الحالة</th>
                     <th className="px-3 py-2 text-center font-semibold">الصاج</th>
@@ -373,7 +373,7 @@ export default function AssemblyMonitoringClient({
                 </tbody>
               </table>
             </div>
-          ) : <EmptyState message={rows.length ? "مفيش بنود مطابقة للفلاتر" : "مفيش بنود معتمدة لمتابعة التجميع"} />}
+          ) : <EmptyState message={rows.length ? "لا توجد بنود مطابقة لعوامل التصفية" : "لا توجد بنود معتمدة لمتابعة التجميع"} />}
         </div>
       </div>
 
@@ -388,8 +388,8 @@ export default function AssemblyMonitoringClient({
                 <Info label="الأولوية" value={selected.priority} />
                 <Info label="الاستحقاق" value={selected.due ?? "—"} />
                 <Info label="العميل / المشروع" value={[selected.client, selected.project].filter(Boolean).join(" · ") || "—"} />
-                <Info label="الجروب" value={selected.groupName} />
-                <Info label="أعضاء الجروب" value={selected.groupMembers || "—"} />
+                <Info label="المجموعة" value={selected.groupName} />
+                <Info label="أعضاء المجموعة" value={selected.groupMembers || "—"} />
                 <Info label="المشرف" value={selected.supervisor} />
               </div>
               <div className="flex items-center gap-2 flex-wrap mt-3">
@@ -407,9 +407,9 @@ export default function AssemblyMonitoringClient({
               </div>
               {canEdit && (
                 <div className="mt-3">
-                  <label className="block text-[11px] text-subtext mb-1">الجروب</label>
+                  <label className="block text-[11px] text-subtext mb-1">المجموعة</label>
                   <select value={selected.groupId ?? ""} disabled={busy} onChange={e => assignGroup(selected, e.target.value)} className="eg-select !py-1 !text-xs w-56">
-                    <option value="">— بدون جروب —</option>
+                    <option value="">— بدون مجموعة —</option>
                     {groups.filter(g => g.active !== false).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                   </select>
                 </div>
@@ -433,7 +433,7 @@ export default function AssemblyMonitoringClient({
                     ))}
                   </tbody>
                 </table>
-              ) : <p className="text-[11px] text-subtext mt-2">مفيش بنود صاج مربوطة بالبند ده</p>}
+              ) : <p className="text-[11px] text-subtext mt-2">لا توجد بنود صاج مرتبطة بهذا البند</p>}
             </Section>
 
             {/* C: BOM */}
@@ -453,7 +453,7 @@ export default function AssemblyMonitoringClient({
                     ))}
                   </tbody>
                 </table>
-              ) : <p className="text-[11px] text-subtext mt-2">مفيش BOM مربوط بالبند ده</p>}
+              ) : <p className="text-[11px] text-subtext mt-2">لا يوجد BOM مرتبط بهذا البند</p>}
             </Section>
 
             {/* D: التنفيذ */}
@@ -466,7 +466,7 @@ export default function AssemblyMonitoringClient({
                       onSave={v => setProgress(p.id, v)} />
                   ))}
                 </div>
-              ) : <p className="text-[11px] text-subtext mt-2">مفيش بنود إنتاج للبند ده</p>}
+              ) : <p className="text-[11px] text-subtext mt-2">لا توجد بنود إنتاج لهذا البند</p>}
             </Section>
 
             {/* النواقص */}
@@ -494,7 +494,7 @@ export default function AssemblyMonitoringClient({
                     );
                   })}
                 </ul>
-              ) : <p className="text-[11px] text-subtext">مفيش نواقص مفتوحة</p>}
+              ) : <p className="text-[11px] text-subtext">لا توجد نواقص مفتوحة</p>}
               {canEdit && <ShortageForm item={selected} busy={busy} onAdd={(src, id, q, n) => addShortage(selected, src, id, q, n)} />}
             </Section>
 
@@ -512,7 +512,7 @@ export default function AssemblyMonitoringClient({
         )}
       </Modal>
 
-      {/* ═══ إدارة الجروبات ═══ */}
+      {/* ═══ إدارة المجموعةات ═══ */}
 
     </div>
   );
@@ -600,7 +600,7 @@ function ShortageForm({ item, busy, onAdd }: { item: any; busy: boolean; onAdd: 
       <div className="col-span-4">
         <label className="block text-[10px] text-subtext mb-1">الصنف</label>
         <select value={srcId} onChange={e => setSrcId(e.target.value)} className="eg-select !py-1 !text-xs">
-          <option value="">— اختار —</option>
+          <option value="">— اختر —</option>
           {list.map((x: any) => <option key={x.id} value={x.id}>{x.description}</option>)}
         </select>
       </div>
@@ -654,12 +654,12 @@ function Timeline({ item, history, shortages }: { item: any; history: any[]; sho
     });
   });
   shortages.filter(s => s.item_id === item.id).forEach(s => {
-    events.push({ at: s.created_at, text: `اتضاف نقص: ${s.note ?? (s.source === "sheet" ? "صاج" : "BOM")} × ${s.qty}` });
-    if (s.resolved_at) events.push({ at: s.resolved_at, text: `اتقفل نقص: ${s.note ?? (s.source === "sheet" ? "صاج" : "BOM")}` });
+    events.push({ at: s.created_at, text: `أُضيف نقص: ${s.note ?? (s.source === "sheet" ? "صاج" : "BOM")} × ${s.qty}` });
+    if (s.resolved_at) events.push({ at: s.resolved_at, text: `أُغلق نقص: ${s.note ?? (s.source === "sheet" ? "صاج" : "BOM")}` });
   });
-  if (item.delivered) events.push({ at: `${item.delivered}T00:00:00`, text: `اتسلم للعميل${item.deliveryNotes ? ` — ${item.deliveryNotes}` : ""}` });
+  if (item.delivered) events.push({ at: `${item.delivered}T00:00:00`, text: `سُلِّم للعميل${item.deliveryNotes ? ` — ${item.deliveryNotes}` : ""}` });
   events.sort((a, b) => b.at.localeCompare(a.at));
-  if (!events.length) return <p className="text-[11px] text-subtext">مفيش أحداث بعد</p>;
+  if (!events.length) return <p className="text-[11px] text-subtext">لا توجد أحداث بعد</p>;
   return (
     <ul className="space-y-1.5 max-h-60 overflow-y-auto">
       {events.map((e, i) => (

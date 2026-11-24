@@ -195,7 +195,7 @@ export default function PaintMonitoringClient({
     setItems(prev => prev.map(it => updated.has(it.id) ? { ...it, paint_type_id: newId } : it));
     setSelected(new Set());
     if (res.skipped.length) {
-      setTypeMsg(`اتغير النوع لـ ${res.updated.length} بند. ${res.skipped.length} بند اتسابوا لأن الدهان بدأ عليهم: ${res.skipped.map(s => s.description).join("، ")}`);
+      setTypeMsg(`تم تغيير النوع لـ ${res.updated.length} بند. ${res.skipped.length} بند لم يتغير نوعها لأن الدهان بدأ عليها: ${res.skipped.map(s => s.description).join("، ")}`);
     } else {
       setTypeTargets(null);
       toast.success("تم حفظ نوع الدهان");
@@ -215,7 +215,7 @@ export default function PaintMonitoringClient({
     const { data, error } = await supabase.from("paint_types")
       .insert({ name }).select("id, name, active").single();
     setAddingType(false);
-    if (error) { toast.error(error.message.includes("unique") ? "النوع ده موجود قبل كده" : error.message); return; }
+    if (error) { toast.error(error.message.includes("unique") ? "هذا النوع موجود مسبقاً" : error.message); return; }
     setPaintTypes(prev => [...prev, data as PaintType].sort((a, b) => a.name.localeCompare(b.name)));
     setNewTypeName("");
     toast.success("تمت إضافة نوع الدهان");
@@ -276,7 +276,7 @@ export default function PaintMonitoringClient({
         title="متابعة قسم الدهان"
         icon={Paintbrush}
         meta={<LiveBadge live={live} hint={live ? "متصل — التحديث لحظي" : "غير متصل"} />}
-        subtitle="الأجزاء اللي اتستلمت من الصاج ومحتاجة دهان، مرتبة حسب نوع الدهان"
+        subtitle="الأجزاء التي استُلمت من الصاج وتحتاج إلى دهان، مرتبة حسب نوع الدهان"
         actions={canManageTypes ? (
           <button type="button" onClick={() => setTypesOpen(true)} className="eg-btn-ghost eg-btn-sm">
             <Settings className="size-3.5" />أنواع الدهان
@@ -288,7 +288,7 @@ export default function PaintMonitoringClient({
         {newItemsPending && (
           <div role="status" className="eg-card flex animate-fade-in flex-wrap items-center gap-3 border-accent/40 bg-accent/[0.04] !py-3">
             <Info className="size-4 shrink-0 text-accent" />
-            <span className="min-w-0 flex-1 text-sm text-text">فيه بنود جديدة اتضافت</span>
+            <span className="min-w-0 flex-1 text-sm text-text">توجد بنود جديدة أُضيفت</span>
             <button type="button" onClick={() => window.location.reload()} className="eg-btn-primary eg-btn-sm">
               <RefreshCw className="size-3.5" />تحديث
             </button>
@@ -299,9 +299,9 @@ export default function PaintMonitoringClient({
         <div className="eg-stagger grid grid-cols-2 gap-3 xl:grid-cols-4">
           <SummaryCard title="جاهز للدهان الآن" main={stats.ready} mainLabel="قطعة مستلمة من الصاج"
             sub={`${stats.items} بند`} accent />
-          <SummaryCard title="إجمالي المتبقي" main={stats.remaining} mainLabel="قطعة لسه ماتدهنتش"
+          <SummaryCard title="إجمالي المتبقي" main={stats.remaining} mainLabel="قطعة لم تُدهن بعد"
             second={stats.noType} secondLabel="بند بدون نوع دهان" />
-          <SummaryCard title="بانتظار الصاج" main={stats.waiting} mainLabel="قطعة لسه ماتستلمتش"
+          <SummaryCard title="بانتظار الصاج" main={stats.waiting} mainLabel="قطعة لم تُستلم بعد"
             second={stats.late} secondLabel="أمر متأخر" secondWarn />
           <SummaryCard title="أنواع الدهان" main={activeTypesCount} mainLabel="نوع نشط"
             sub={`${paintTypes.length} إجمالي`} />
@@ -312,7 +312,7 @@ export default function PaintMonitoringClient({
           <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-3 py-2.5">
             <SearchInput value={search} onChange={setSearch} placeholder="بحث بالوصف أو رقم القطعة أو الأمر" className="w-full sm:w-64" />
             <select value={woFilter} onChange={e => setWoFilter(e.target.value)}
-              aria-label="أمر الشغل" title="أمر الشغل" className="eg-select eg-input-sm w-36">
+              aria-label="أمر العمل" title="أمر العمل" className="eg-select eg-input-sm w-36">
               <option value="الكل">كل الأوامر</option>
               {woOptions.map(w => <option key={w} value={w}>{w}</option>)}
             </select>
@@ -346,14 +346,14 @@ export default function PaintMonitoringClient({
                       <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} aria-label="تحديد الكل"
                         ref={el => { if (el) el.indeterminate = someVisibleSelected && !allVisibleSelected; }} />
                     </th>
-                    <th className="w-40">أمر الشغل</th>
+                    <th className="w-40">أمر العمل</th>
                     <th>الوصف</th>
                     <th className="w-28">Part No.</th>
                     <th className="w-28">الخامة / السُمك</th>
                     <th className="w-40">نوع الدهان</th>
                     <th className="w-20">المطلوب</th>
                     <th className="w-20">من الصاج</th>
-                    <th className="w-20">اتدهن</th>
+                    <th className="w-20">دُهن</th>
                     <th className="w-24">المتاح</th>
                     <th className="w-28">إجراء</th>
                   </tr>
@@ -404,7 +404,7 @@ export default function PaintMonitoringClient({
                             <td className="tabular-nums">
                               <span className={cn("font-bold", a > 0 ? "text-warning" : "text-subtext")}>{fmt(a)}</span>
                               {waitingSheet(it) > 0 && (
-                                <div className="text-[11px] text-subtext">+{fmt(waitingSheet(it))} منتظرة الصاج</div>
+                                <div className="text-[11px] text-subtext">+{fmt(waitingSheet(it))} بانتظار الصاج</div>
                               )}
                             </td>
                             <td>
@@ -432,8 +432,8 @@ export default function PaintMonitoringClient({
           ) : (
             <EmptyState
               message={paintTypes.length === 0 && canManageTypes
-                ? "ابدأ بإضافة أنواع الدهان من زرار «أنواع الدهان»"
-                : "مفيش أجزاء جاهزة للدهان دلوقتي"}
+                ? "ابدأ بإضافة أنواع الدهان من زر «أنواع الدهان»"
+                : "لا توجد أجزاء جاهزة للدهان حالياً"}
               action={emptyAction}
             />
           )}
@@ -464,12 +464,12 @@ export default function PaintMonitoringClient({
             <div className="space-y-2 rounded-lg border border-border/70 bg-card2/60 p-3">
               <p className="text-sm font-medium leading-6 text-text">{logItem.description}</p>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-subtext">
-                <span>أمر الشغل: <span className="font-mono text-text">{getWO(logItem)?.wo_number ?? "—"}</span></span>
+                <span>أمر العمل: <span className="font-mono text-text">{getWO(logItem)?.wo_number ?? "—"}</span></span>
                 <span>نوع الدهان: <b className="font-semibold text-accent">{typeName(logItem.paint_type_id)}</b></span>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-subtext">
                 <span>المستلم من الصاج: <span className="tabular-nums text-text">{fmt(logItem.qty_sheet)}</span></span>
-                <span>اتدهن: <span className="tabular-nums text-text">{fmt(logItem.qty_paint)}</span></span>
+                <span>دُهن: <span className="tabular-nums text-text">{fmt(logItem.qty_paint)}</span></span>
                 <span>المتاح: <b className="tabular-nums text-warning">{fmt(avail(logItem))}</b></span>
               </div>
             </div>
@@ -491,7 +491,7 @@ export default function PaintMonitoringClient({
             <FormError>{logError}</FormError>
             <button type="submit" disabled={logging || !logQty} className="eg-btn-success w-full">
               {logging ? <Spinner /> : <Check className="size-4" />}
-              {logging ? "جاري التسجيل..." : "تأكيد"}
+              {logging ? "جارٍ التسجيل..." : "تأكيد"}
             </button>
           </form>
         )}
@@ -503,18 +503,18 @@ export default function PaintMonitoringClient({
         description={typeSingle?.description}>
         <form noValidate onSubmit={saveType} className="space-y-4">
           <Field label="نوع الدهان" htmlFor="paint-type-select"
-            hint={activeTypesCount === 0 ? "لازم تضيف نوع دهان الأول من «أنواع الدهان»" : undefined}>
+            hint={activeTypesCount === 0 ? "يجب إضافة نوع دهان أولاً من «أنواع الدهان»" : undefined}>
             <select id="paint-type-select" value={typeDraft} onChange={e => setTypeDraft(e.target.value)} className="eg-select">
               <option value="">— بدون نوع —</option>
               {paintTypes.filter(t => t.active || String(t.id) === typeDraft).map(t => (
-                <option key={t.id} value={t.id}>{t.name}{t.active ? "" : " (متعطل)"}</option>
+                <option key={t.id} value={t.id}>{t.name}{t.active ? "" : " (معطَّل)"}</option>
               ))}
             </select>
           </Field>
 
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-subtext">
             <Lock className="mt-0.5 size-3 shrink-0 text-muted" />
-            مايتغيرش النوع بعد ما الدهان يبدأ على البند.
+            لا يتغير النوع بعد أن يبدأ الدهان على البند.
           </p>
 
           {typeMsg && (
@@ -526,7 +526,7 @@ export default function PaintMonitoringClient({
 
           <button type="submit" disabled={typeSaving} className="eg-btn-primary w-full">
             {typeSaving ? <Spinner /> : <Check className="size-4" />}
-            {typeSaving ? "جاري الحفظ..." : "حفظ"}
+            {typeSaving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </form>
       </Modal>
@@ -536,7 +536,7 @@ export default function PaintMonitoringClient({
         <div className="space-y-4">
           <form onSubmit={addType} className="flex gap-2">
             <input value={newTypeName} onChange={e => setNewTypeName(e.target.value)}
-              aria-label="اسم نوع الدهان" className="eg-input min-w-0 flex-1" placeholder="اسم نوع الدهان (مثال: RAL 9010 مات)" />
+              aria-label="اسم نوع الدهان" className="eg-input min-w-0 flex-1" placeholder="اسم نوع الدهان (مثال: RAL 9010 مطفأ)" />
             <button type="submit" disabled={addingType || !newTypeName.trim()} className="eg-btn-primary shrink-0">
               {addingType ? <Spinner /> : <Plus className="size-4" />}إضافة
             </button>
@@ -560,7 +560,7 @@ export default function PaintMonitoringClient({
 
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-subtext">
             <Info className="mt-0.5 size-3 shrink-0 text-muted" />
-            التعطيل بيخفي النوع من الاختيار بس، والبنود القديمة اللي عليه بتفضل زي ما هي.
+            التعطيل يُخفي النوع من الاختيار فقط، وتبقى البنود القديمة المرتبطة به كما هي.
           </p>
         </div>
       </Modal>

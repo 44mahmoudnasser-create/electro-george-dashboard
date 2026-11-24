@@ -200,7 +200,7 @@ export default function TechDetailClient({
     if (deleting) return;
     const ok = await confirm({
       title: "حذف الفني؟",
-      message: <>هيتحذف الفني <span className="font-semibold text-text">{tech.name}</span> وكل بياناته (حضور، إذونات، سهر، مخالفات، إنتاجية). الإجراء ده مش هينفع يترجع.</>,
+      message: <>سيُحذف الفني <span className="font-semibold text-text">{tech.name}</span> وكل بياناته (حضور، أذونات، سهر، مخالفات، إنتاجية). هذا الإجراء لا يمكن التراجع عنه.</>,
       confirmText: "نعم، احذف",
       tone: "danger",
     });
@@ -216,7 +216,7 @@ export default function TechDetailClient({
     if (eFiles && !firstError) firstError = eFiles.message;
     const { error: eTech } = await supabase.from("technicians").delete().eq("id", tech.id);
     if (eTech) { setDeleting(false); toast.error(eTech.message); return; }
-    if (firstError) toast.warning(`اتحذف الفني، بس فيه سجلات ماتحذفتش: ${firstError}`);
+    if (firstError) toast.warning(`حُذف الفني، لكن توجد سجلات لم تُحذف: ${firstError}`);
     else toast.success("تم حذف الفني");
     router.push("/technicians");
   };
@@ -224,8 +224,8 @@ export default function TechDetailClient({
   const TABS: TabItem<Tab>[] = [
     { value: "overview", label: "نظرة عامة" },
     { value: "att", label: "الحضور", count: attY.length },
-    { value: "perm", label: "الإذونات", count: permY.length },
-    { value: "ot", label: "سهر", count: otY.length },
+    { value: "perm", label: "الأذونات", count: permY.length },
+    { value: "ot", label: "عمل إضافي", count: otY.length },
     { value: "viol", label: "مخالفات", count: violY.length },
     { value: "prod", label: "إنتاجية", count: prodY.length },
     { value: "files", label: "ملفات", count: filesY.length },
@@ -274,8 +274,8 @@ export default function TechDetailClient({
             hint="(حاضر + مأمورية) ÷ الأيام المسجلة" />
           <StatCard label="غياب" value={totals.absent} tone={totals.absent ? "danger" : "muted"} />
           <StatCard label="إجازة / مأمورية" value={`${totals.leave} / ${totals.mission}`} tone="warning" />
-          <StatCard label="إذونات" value={permY.length} />
-          <StatCard label="أيام سهر" value={otY.length} />
+          <StatCard label="أذونات" value={permY.length} />
+          <StatCard label="أيام العمل الإضافي" value={otY.length} />
           <StatCard label="مخالفات" value={violY.length} tone={violY.length ? "danger" : "muted"} />
           <StatCard label="ملفات مستلمة" value={filesY.length} />
         </div>
@@ -286,7 +286,7 @@ export default function TechDetailClient({
             <div className="eg-card space-y-4">
               <SectionHeader
                 icon={CalendarCheck}
-                title={year === "all" ? "الحضور لكل سنة" : `الحضور شهريًا — ${year}`}
+                title={year === "all" ? "الحضور لكل سنة" : `الحضور شهرياً — ${year}`}
                 actions={buckets.length ? (
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-subtext">
                     {LEGEND.map(l => (
@@ -332,7 +332,7 @@ export default function TechDetailClient({
                           <th className="text-center">إجازة</th>
                           <th className="text-center">مأمورية</th>
                           <th className="text-center">إذن</th>
-                          <th className="text-center">سهر</th>
+                          <th className="text-center">عمل إضافي</th>
                           <th className="text-center">مخالفات</th>
                           <th className="text-center">نسبة</th>
                         </tr>
@@ -359,7 +359,7 @@ export default function TechDetailClient({
 
               <div className="eg-card space-y-4 !p-4">
                 <div className="space-y-3">
-                  <SectionHeader title="الإذونات حسب النوع" />
+                  <SectionHeader title="الأذونات حسب النوع" />
                   {permByType.length ? (
                     <ul className="space-y-2.5">
                       {permByType.map(([type, n]) => (
@@ -372,7 +372,7 @@ export default function TechDetailClient({
                         </li>
                       ))}
                     </ul>
-                  ) : <p className="text-xs text-subtext">لا توجد إذونات</p>}
+                  ) : <p className="text-xs text-subtext">لا توجد أذونات</p>}
                 </div>
                 <div className="space-y-3 border-t border-border/60 pt-4">
                   <SectionHeader title="المهارات" />
@@ -409,7 +409,7 @@ export default function TechDetailClient({
                       <th>التاريخ</th>
                       <th>الحالة</th>
                       <th>الإذن</th>
-                      <th className="w-20 text-center">سهر</th>
+                      <th className="w-20 text-center">عمل إضافي</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -422,7 +422,7 @@ export default function TechDetailClient({
                           {otDates.has(a.date) ? (
                             <span className="inline-flex text-success">
                               <Check className="size-4" strokeWidth={2.5} aria-hidden />
-                              <span className="sr-only">سهر</span>
+                              <span className="sr-only">عمل إضافي</span>
                             </span>
                           ) : <span className="text-subtext">—</span>}
                         </td>
@@ -435,7 +435,7 @@ export default function TechDetailClient({
               <EmptyState
                 message="لا توجد سجلات حضور"
                 action={statusFilter !== "الكل"
-                  ? <button onClick={() => setStatusFilter("الكل")} className="eg-btn-ghost eg-btn-sm">مسح الفلتر</button>
+                  ? <button onClick={() => setStatusFilter("الكل")} className="eg-btn-ghost eg-btn-sm">إزالة عامل التصفية</button>
                   : undefined}
               />
             )}
@@ -444,14 +444,14 @@ export default function TechDetailClient({
 
         {/* ── الإذونات ── */}
         {tab === "perm" && <SimpleTable
-          empty="لا توجد إذونات"
+          empty="لا توجد أذونات"
           head={["التاريخ", "نوع الإذن"]}
           rows={permY.slice().sort((a, b) => b.date.localeCompare(a.date))
             .map(p => [p.date, p.permission_type])} />}
 
         {/* ── العمل الإضافي ── */}
         {tab === "ot" && <SimpleTable
-          empty="لا يوجد سجل سهر / عمل إضافي"
+          empty="لا يوجد سجل للعمل الإضافي"
           head={["التاريخ"]}
           rows={otY.slice().sort((a, b) => b.date.localeCompare(a.date)).map(o => [o.date])} />}
 
@@ -465,13 +465,13 @@ export default function TechDetailClient({
         {/* ── الإنتاجية ── */}
         {tab === "prod" && <SimpleTable
           empty="لا توجد سجلات إنتاجية"
-          head={["التاريخ", "أمر الشغل", "المهمة", "ملاحظات"]}
+          head={["التاريخ", "أمر العمل", "المهمة", "ملاحظات"]}
           rows={prodY.map(p => [p.work_date, <WoNumber key="wo" value={p.wo_number} />, p.task, p.notes || "—"])} />}
 
         {/* ── الملفات ── */}
         {tab === "files" && <SimpleTable
           empty="لا توجد ملفات مستلمة"
-          head={["الملف", "النوع", "أمر الشغل", "تاريخ التسليم"]}
+          head={["الملف", "النوع", "أمر العمل", "تاريخ التسليم"]}
           dateCol={3}
           rows={filesY.map(f => [
             f.file_name,
@@ -541,7 +541,7 @@ export default function TechDetailClient({
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving || !form.name.trim()} className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ التعديل"}
+            {saving ? "جارٍ الحفظ..." : "حفظ التعديل"}
           </button>
         </form>
       </Modal>

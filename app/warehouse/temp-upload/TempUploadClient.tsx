@@ -20,12 +20,12 @@ export default function TempUploadClient() {
     if (!file) return;
     try {
       const parsed = JSON.parse((await file.text()).replace(/^﻿/, ""));
-      if (!Array.isArray(parsed)) throw new Error("الملف لازم يكون مصفوفة أصناف");
+      if (!Array.isArray(parsed)) throw new Error("يجب أن يكون الملف مصفوفةً من الأصناف");
       setItems(parsed as Item[]);
       setFileName(file.name);
     } catch (e) {
       setItems(null);
-      setError(e instanceof Error ? e.message : "ملف غلط");
+      setError(e instanceof Error ? e.message : "ملف غير صحيح");
     }
   };
 
@@ -41,7 +41,7 @@ export default function TempUploadClient() {
           body: JSON.stringify({ mode: updateMode ? "update" : "create", items: chunk }),
         });
         const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? `فشل الدفعة من ${i + 1}`);
+        if (!res.ok) throw new Error(json.error ?? `فشلت الدفعة التي تبدأ من ${i + 1}`);
         acc.inserted += (json.inserted ?? json.updated ?? []).length;
         acc.skipped += (json.skipped ?? json.notFound ?? []).length;
         acc.failed.push(...json.failed);
@@ -49,7 +49,7 @@ export default function TempUploadClient() {
         setTotals({ ...acc, failed: [...acc.failed] });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "حصل خطأ");
+      setError(e instanceof Error ? e.message : "حدث خطأ");
     } finally {
       setBusy(false);
     }
@@ -63,18 +63,18 @@ export default function TempUploadClient() {
       <input type="file" accept=".json,application/json" onChange={e => onFile(e.target.files?.[0])} disabled={busy} />
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={updateMode} onChange={e => setUpdateMode(e.target.checked)} disabled={busy} />
-        تحديث الأصناف الموجودة (الأسعار والأسماء والتواريخ) بدل الإضافة
+        تحديث الأصناف الموجودة (الأسعار والأسماء والتواريخ) بدلًا من الإضافة
       </label>
-      {fileName && <p>الملف: {fileName} · أصناف: {items?.length ?? 0}</p>}
+      {fileName && <p>الملف: {fileName} · الأصناف: {items?.length ?? 0}</p>}
       {error && <p role="alert" className="text-red-600">{error}</p>}
       <button type="button" onClick={run} disabled={!items || busy} className="eg-btn-primary eg-btn-sm">
-        {busy ? "جاري الرفع..." : "ابدأ الرفع"}
+        {busy ? "جارٍ الرفع..." : "بدء الرفع"}
       </button>
       {(busy || done > 0) && (
         <div className="space-y-2">
           <div className="h-2 w-full rounded bg-card2"><div className="h-2 rounded bg-accent-solid" style={{ width: `${pct}%` }} /></div>
-          <p>تم {done} من {items?.length ?? 0} ({pct}%)</p>
-          <p>اتسجل: {totals.inserted} · اتعدّى (موجود): {totals.skipped} · فشل: {totals.failed.length}</p>
+          <p>تمّت معالجة {done} من {items?.length ?? 0} ({pct}%)</p>
+          <p>سُجِّل: {totals.inserted} · تم تخطّي الموجود: {totals.skipped} · فشل: {totals.failed.length}</p>
           {totals.failed.length > 0 && (
             <ul className="max-h-60 list-disc overflow-auto ps-5 text-red-600">
               {totals.failed.map(f => <li key={f.code}>{f.code}: {f.error}</li>)}

@@ -54,13 +54,13 @@ export default function InventoryClient({ rows, locations }: {
           </select>
           <label className="flex items-center gap-2 text-sm text-text">
             <input type="checkbox" checked={onlyStock} onChange={e => setOnlyStock(e.target.checked)} />
-            الأصناف المتوفرة بس
+            الأصناف المتوفرة فقط
           </label>
         </div>
 
         {filtered.length === 0 ? (
           <div className="eg-card">
-            <EmptyState icon={Boxes} message="مفيش أرصدة" description="الأرصدة هتظهر بعد أول استلام أو تسوية." />
+            <EmptyState icon={Boxes} message="لا توجد أرصدة" description="ستظهر الأرصدة بعد أول استلام أو تسوية." />
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
@@ -68,7 +68,7 @@ export default function InventoryClient({ rows, locations }: {
               <thead>
                 <tr>
                   <th className="w-32">الكود</th><th>الصنف</th><th className="w-28">الموقع</th>
-                  <th className="w-24">باتش</th><th className="w-24">سيريال</th>
+                  <th className="w-24">الدفعة</th><th className="w-24">الرقم التسلسلي</th>
                   <th className="w-24">الكمية</th><th className="w-24">المحجوز</th><th className="w-24">المتاح</th>
                 </tr>
               </thead>

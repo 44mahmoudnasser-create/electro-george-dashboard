@@ -51,8 +51,8 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
     e?.preventDefault();
     if (saving) return;
     const lines = toRpcLines(rows);
-    if (!dept) { setError("اختار القسم"); return; }
-    if (lines.length === 0) { setError("ضيف صنف واحد على الأقل"); return; }
+    if (!dept) { setError("اختر القسم"); return; }
+    if (lines.length === 0) { setError("أضِف صنفًا واحدًا على الأقل"); return; }
     setSaving(true); setError("");
     const { error: rpcErr } = await supabase.rpc("create_material_request", {
       p_department: dept, p_wo_id: woId ? Number(woId) : null,
@@ -104,7 +104,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
 
   const sourcesFor = (itemId: number) => balances.filter(b => b.item_id === itemId);
   const sourceLabel = (b: WhBalanceOpt) =>
-    `${b.location?.code ?? "—"} · باتش ${b.batch_no || "—"} · سيريال ${b.serial_no || "—"} · متاح ${b.qty_available}`;
+    `${b.location?.code ?? "—"} · الدفعة ${b.batch_no || "—"} · الرقم التسلسلي ${b.serial_no || "—"} · المتاح ${b.qty_available}`;
 
   const submitIssue = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -115,8 +115,8 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
         const src = balances.find(b => String(b.id) === l.source);
         return { line_id: l.line_id, location_id: src?.location_id ?? null, qty: Number(l.qty), batch: src?.batch_no ?? "", serial: src?.serial_no ?? "", _ok: !!src };
       });
-    if (payload.length === 0) { setError("حدد كمية لصرفها"); return; }
-    if (payload.some(p => !p._ok)) { setError("اختار مصدر الصرف لكل سطر فيه كمية"); return; }
+    if (payload.length === 0) { setError("حدّد كمية للصرف"); return; }
+    if (payload.some(p => !p._ok)) { setError("اختر مصدر الصرف لكل بند له كمية"); return; }
     setSaving(true); setError("");
     const { error: rpcErr } = await supabase.rpc("issue_material_request", {
       p_request_id: issueFor.id, p_note: null,
@@ -156,7 +156,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
       />
       <PageBody>
         {visible.length === 0 ? (
-          <div className="eg-card"><EmptyState icon={ClipboardList} message="لسه مفيش طلبات صرف" /></div>
+          <div className="eg-card"><EmptyState icon={ClipboardList} message="لا توجد طلبات صرف بعد" /></div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
             <table className="eg-table min-w-[820px]">
@@ -250,7 +250,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الإرسال..." : "إرسال الطلب"}
+            {saving ? "جارٍ الإرسال..." : "إرسال الطلب"}
           </button>
         </form>
       </Modal>
@@ -269,13 +269,13 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
       <Modal open={!!issueFor} onClose={() => setIssueFor(null)} title={`صرف — ${issueFor?.req_no ?? ""}`}>
         <form onSubmit={submitIssue} className="space-y-4">
           {issueLines.length === 0 ? (
-            <p className="text-sm text-subtext">مفيش بنود مفتوحة في الطلب ده.</p>
+            <p className="text-sm text-subtext">لا توجد بنود مفتوحة في هذا الطلب.</p>
           ) : issueLines.map((l, idx) => (
             <div key={l.line_id} className="grid grid-cols-1 gap-2 rounded-lg border border-border/70 bg-card2/40 p-3 sm:grid-cols-3">
               <div className="text-sm text-text sm:col-span-3">{l.label} <span className="text-xs text-subtext">(المتبقي {l.open})</span></div>
-              <Field label="المصدر (موقع / باتش / سيريال)" required className="sm:col-span-2">
+              <Field label="المصدر (موقع / الدفعة / الرقم التسلسلي)" required className="sm:col-span-2">
                 <select value={l.source} onChange={e => setIssueLines(prev => prev.map((x, i) => i === idx ? { ...x, source: e.target.value } : x))} className="eg-select">
-                  <option value="">— اختار —</option>
+                  <option value="">— اختر —</option>
                   {sourcesFor(l.item_id).map(b => <option key={b.id} value={b.id}>{sourceLabel(b)}</option>)}
                 </select>
               </Field>
@@ -290,7 +290,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
           {issueLines.length > 0 && (
             <button type="submit" disabled={saving} className="eg-btn-primary w-full">
               {saving ? <Spinner /> : <PackageCheck className="size-4" />}
-              {saving ? "جاري الصرف..." : "تسجيل الصرف"}
+              {saving ? "جارٍ الصرف..." : "تسجيل الصرف"}
             </button>
           )}
         </form>

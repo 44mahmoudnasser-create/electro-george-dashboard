@@ -177,8 +177,8 @@ export default function FilesClient({
               <table className="eg-table min-w-[880px]">
                 <thead>
                   <tr>
-                    <th>اسم الملف</th><th>النوع</th><th>أمر الشغل / البند</th>
-                    <th>تاريخ الاستلام</th><th>سُلِّم لـ</th><th>تاريخ التسليم</th>
+                    <th>اسم الملف</th><th>النوع</th><th>أمر العمل / البند</th>
+                    <th>تاريخ الاستلام</th><th>سُلِّم إلى</th><th>تاريخ التسليم</th>
                     <th className="w-24"><span className="sr-only">إجراء</span></th>
                   </tr>
                 </thead>
@@ -221,8 +221,8 @@ export default function FilesClient({
           ) : (
             <EmptyState
               icon={FolderOpen}
-              message={files.length ? "مفيش ملفات مطابقة للبحث" : "لا توجد ملفات"}
-              description={!files.length ? "سجّل أول ملف مستلم علشان يظهر هنا." : undefined}
+              message={files.length ? "لا توجد ملفات مطابقة للبحث" : "لا توجد ملفات"}
+              description={!files.length ? "سجّل أول ملف مستلم ليظهر هنا." : undefined}
               action={search
                 ? <button onClick={() => setSearch("")} className="eg-btn-ghost eg-btn-sm">مسح البحث</button>
                 : !files.length
@@ -237,17 +237,17 @@ export default function FilesClient({
       <Modal open={recvOpen} onClose={() => setRecvOpen(false)} title="تسجيل استلام ملف">
         <form onSubmit={recvFile} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="أمر الشغل">
+            <Field label="أمر العمل">
               <select value={recvForm.wo_id} onChange={e => setRecvForm(f => ({ ...f, wo_id: e.target.value, item_ids: [] }))}
                 className="eg-select" autoFocus>
-                <option value="">— بدون أمر شغل —</option>
+                <option value="">— بدون أمر عمل —</option>
                 {wos.map(w => <option key={w.id} value={w.id}>{w.wo_number}</option>)}
               </select>
             </Field>
           </div>
           {recvNeedsItem && (
             <Field label={<span className="flex items-center justify-between gap-2">
-                <span>البنود اللي الملف يخصها <span className="text-danger">*</span></span>
+                <span>البنود التي يخصها الملف <span className="text-danger">*</span></span>
                 {recvItems.length > 1 && (
                   <button type="button" className="eg-link text-[11px]"
                     onClick={() => setRecvForm(f => ({ ...f, item_ids: allRecvItems ? [] : recvItems.map(it => String(it.id)) }))}>
@@ -256,8 +256,8 @@ export default function FilesClient({
                 )}
               </span>}
               hint={recvItems.length === 0
-                ? <span className="text-warning">الأمر ده لسه مالوش بنود — ضيف البنود من صفحة الأمر الأول</span>
-                : `متحدد ${recvForm.item_ids.length} من ${recvItems.length}`}>
+                ? <span className="text-warning">لا يحتوي هذا الأمر على بنود بعد — أضِف البنود من صفحة الأمر أولاً</span>
+                : `تم تحديد ${recvForm.item_ids.length} من ${recvItems.length}`}>
               {recvItems.length > 0 && (
                 <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border/70 bg-card2/40 p-1.5">
                   {recvItems.map(it => {
@@ -291,7 +291,7 @@ export default function FilesClient({
           </div>
           <button type="submit" disabled={saving || !recvValid} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Download className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل الاستلام"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل الاستلام"}
           </button>
         </form>
       </Modal>
@@ -312,10 +312,10 @@ export default function FilesClient({
           </Field>
           <Field label="المشرف المستلم" required
             hint={supervisors.length === 0
-              ? <span className="text-warning">لا يوجد مشرفين — أضف فنيين بدرجة &quot;مشرف&quot; أولاً</span>
+              ? <span className="text-warning">لا يوجد مشرفون — أضِف فنيين بدرجة &quot;مشرف&quot; أولاً</span>
               : undefined}>
             <select value={deliverForm.supervisor_id} onChange={e => setDeliverForm(f => ({ ...f, supervisor_id: e.target.value }))} className="eg-select">
-              <option value="">اختر مشرف...</option>
+              <option value="">اختر المشرف...</option>
               {supervisors.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           </Field>
@@ -325,7 +325,7 @@ export default function FilesClient({
           <button type="submit" disabled={saving || !deliverForm.file_id || !deliverForm.supervisor_id}
             className="eg-btn-success w-full">
             {saving ? <Spinner /> : <Send className="size-4" />}
-            {saving ? "جاري الحفظ..." : "تسجيل التسليم"}
+            {saving ? "جارٍ الحفظ..." : "تسجيل التسليم"}
           </button>
         </form>
       </Modal>

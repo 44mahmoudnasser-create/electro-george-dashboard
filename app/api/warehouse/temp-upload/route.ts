@@ -43,8 +43,8 @@ async function updateExisting(admin: SupabaseClient, items: UpdIn[]) {
   for (const it of items) {
     const code = String(it.code ?? "").trim();
     const avg = Number(it.avg);
-    if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غلط" }); continue; }
-    if (!Number.isFinite(avg) || avg <= 0) { result.failed.push({ code, error: "سعر غلط" }); continue; }
+    if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غير صحيح" }); continue; }
+    if (!Number.isFinite(avg) || avg <= 0) { result.failed.push({ code, error: "سعر غير صحيح" }); continue; }
 
     const { data: row, error: findErr } = await admin.from("wh_items").select("id").eq("code", code).maybeSingle();
     if (findErr) { result.failed.push({ code, error: findErr.message }); continue; }
@@ -67,13 +67,13 @@ async function updateExisting(admin: SupabaseClient, items: UpdIn[]) {
 
 export async function POST(request: Request) {
   const { user, role } = await getUserRole();
-  if (!user) return NextResponse.json({ error: "لازم تسجل دخول" }, { status: 401 });
-  if (role !== "manager") return NextResponse.json({ error: "المدير بس" }, { status: 403 });
+  if (!user) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 });
+  if (role !== "manager") return NextResponse.json({ error: "للمدير فقط" }, { status: 403 });
 
   const body = await request.json().catch(() => null);
   const items: In[] = Array.isArray(body?.items) ? body.items : [];
   if (items.length === 0 || items.length > MAX_BATCH) {
-    return NextResponse.json({ error: `ابعت من 1 لـ ${MAX_BATCH} صنف في المرة` }, { status: 400 });
+    return NextResponse.json({ error: `أرسل من 1 إلى ${MAX_BATCH} صنف في المرة` }, { status: 400 });
   }
 
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
   }
 
   const { data: loc } = await admin.from("wh_locations").select("id").eq("code", "MAIN").maybeSingle();
-  if (!loc) return NextResponse.json({ error: "مفيش مخزن بكود MAIN" }, { status: 500 });
+  if (!loc) return NextResponse.json({ error: "لا يوجد مخزن بالكود MAIN" }, { status: 500 });
 
   const codes = items.map(i => String(i.code ?? "").trim());
   const { data: existing } = await admin.from("wh_items").select("code").in("code", codes);
@@ -98,11 +98,11 @@ export async function POST(request: Request) {
     const desc = String(it.desc ?? "").trim();
     const qty = Number(it.qty);
     const avg = Number(it.avg);
-    if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غلط" }); continue; }
+    if (!CODE_RE.test(code)) { result.failed.push({ code, error: "كود غير صحيح" }); continue; }
     if (existingSet.has(code)) { result.skipped.push(code); continue; }
-    if (!(qty > 0)) { result.failed.push({ code, error: "كمية غلط" }); continue; }
+    if (!(qty > 0)) { result.failed.push({ code, error: "كمية غير صحيحة" }); continue; }
     // السعر لازم يكون رقم موجب، ومفيش سعر بيتكتب غلط
-    if (!Number.isFinite(avg) || avg < 0) { result.failed.push({ code, error: "سعر غلط" }); continue; }
+    if (!Number.isFinite(avg) || avg < 0) { result.failed.push({ code, error: "سعر غير صحيح" }); continue; }
 
     const { name, name_en } = splitNames(desc);
     const { data: row, error } = await admin.from("wh_items").insert({
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       unit_price_enc: encryptValue(String(avg)),
       price_updated_at: new Date().toISOString(),
     }).select("id").single();
-    if (error || !row) { result.failed.push({ code, error: error?.message ?? "فشل الإضافة" }); continue; }
+    if (error || !row) { result.failed.push({ code, error: error?.message ?? "فشلت الإضافة" }); continue; }
 
     const { error: mvErr } = await admin.rpc("post_wh_movement", {
       p_txn_type: "RECEIVE",

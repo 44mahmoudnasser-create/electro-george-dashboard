@@ -27,11 +27,11 @@ const UNITS = ["عدد", "كيلو", "متر", "لتر", "علبة", "لفة", "
 
 function validate(b: Body): string | null {
   const code = (b.code ?? "").trim().toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9._/-]{0,29}$/.test(code)) return "كود البازار لازم يكون حروف إنجليزية وأرقام وشرطات (من 1 لـ 30 حرف)";
+  if (!/^[A-Z0-9][A-Z0-9._/-]{0,29}$/.test(code)) return "يجب أن يتكون كود البازار من حروف إنجليزية وأرقام وشرطات (من 1 إلى 30 حرفًا)";
   if (!b.name?.trim()) return "الاسم العربي مطلوب";
-  if (!UNITS.includes(b.unit)) return "اختار وحدة القياس";
-  if (!(Number(b.min_qty) >= 0)) return "الحد الأدنى لازم يكون صفر أو أكبر";
-  if (b.unit_price && !(Number(b.unit_price) >= 0)) return "السعر لازم يكون رقم صحيح";
+  if (!UNITS.includes(b.unit)) return "اختر وحدة القياس";
+  if (!(Number(b.min_qty) >= 0)) return "يجب أن يكون الحد الأدنى صفرًا أو أكبر";
+  if (b.unit_price && !(Number(b.unit_price) >= 0)) return "يجب أن يكون السعر رقمًا صحيحًا";
   return null;
 }
 
@@ -53,20 +53,20 @@ function fields(b: Body) {
 
 async function save(req: Request, isCreate: boolean) {
   const me = await currentUser();
-  if (!me) return NextResponse.json({ error: "مش مسجل دخول" }, { status: 401 });
-  if (!(await loadWhPerms(me.role)).has(WH_PERMISSION.manageMaster)) return NextResponse.json({ error: "مش مسموحلك" }, { status: 403 });
+  if (!me) return NextResponse.json({ error: "يجب تسجيل الدخول" }, { status: 401 });
+  if (!(await loadWhPerms(me.role)).has(WH_PERMISSION.manageMaster)) return NextResponse.json({ error: "لا تملك الصلاحية اللازمة" }, { status: 403 });
 
   const body = (await req.json()) as Body;
   const err = validate(body);
   if (err) return NextResponse.json({ error: err }, { status: 400 });
-  if (!isCreate && !body.id) return NextResponse.json({ error: "الصنف مش محدد" }, { status: 400 });
+  if (!isCreate && !body.id) return NextResponse.json({ error: "لم يُحدَّد الصنف" }, { status: 400 });
 
   const row: Record<string, unknown> = fields(body);
   if (body.unit_price !== undefined && body.unit_price !== null && String(body.unit_price).trim() !== "") {
     try {
       row.unit_price_enc = encryptValue(String(Number(body.unit_price)));
     } catch (e) {
-      return NextResponse.json({ error: "إعداد التشفير ناقص على السيرفر" }, { status: 500 });
+      return NextResponse.json({ error: "إعداد التشفير غير مكتمل على الخادم" }, { status: 500 });
     }
     row.price_updated_at = new Date().toISOString();
   }
@@ -76,7 +76,7 @@ async function save(req: Request, isCreate: boolean) {
     : me.supabase.from("wh_items").update(row).eq("id", body.id!).select(COLS).single();
   const { data, error } = await query;
   if (error) {
-    const msg = error.message.includes("duplicate") ? "كود البازار ده مستخدم قبل كده" : error.message;
+    const msg = error.message.includes("duplicate") ? "كود البازار مستخدم مسبقًا" : error.message;
     return NextResponse.json({ error: msg }, { status: 400 });
   }
   return NextResponse.json({ item: data });

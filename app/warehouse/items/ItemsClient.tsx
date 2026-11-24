@@ -187,8 +187,8 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
 
         {filtered.length === 0 ? (
           <div className="eg-card">
-            <EmptyState icon={Boxes} message={initialItems.length ? "مفيش نتايج" : "لسه مفيش أصناف"}
-              description={initialItems.length ? undefined : "ممكن تضيف صنف يدوياً دلوقتي."} />
+            <EmptyState icon={Boxes} message={initialItems.length ? "لا توجد نتائج" : "لا توجد أصناف بعد"}
+              description={initialItems.length ? undefined : "يمكنك إضافة صنف يدويًا الآن."} />
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
@@ -294,7 +294,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
                 <option value="INACTIVE">موقوف</option>
               </select>
             </Field>
-            <Field label={form.id ? "سعر الوحدة (اتركه فاضي لو مش هتغيره)" : "سعر الوحدة"}>
+            <Field label={form.id ? "سعر الوحدة (اتركه فارغًا إذا لم ترغب في تغييره)" : "سعر الوحدة"}>
               <input type="number" min="0" step="any" value={form.unit_price}
                 onChange={e => setForm(f => ({ ...f, unit_price: e.target.value }))} className="eg-input tabular-nums" />
             </Field>
@@ -302,18 +302,18 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
           <div className="flex flex-wrap items-center gap-4 text-sm text-text">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.track_batch} onChange={e => setForm(f => ({ ...f, track_batch: e.target.checked }))} />
-              تتبع باتش
+              تتبّع الدفعات
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={form.track_serial} onChange={e => setForm(f => ({ ...f, track_serial: e.target.checked }))} />
-              تتبع سيريال
+              تتبّع الأرقام التسلسلية
             </label>
           </div>
-          <p className="flex items-center gap-1 text-xs text-subtext"><Lock className="size-3" />السعر بيتخزن مشفّر، ومش بيظهر إلا بعد كتابة كلمة المرور.</p>
+          <p className="flex items-center gap-1 text-xs text-subtext"><Lock className="size-3" />يُخزَّن السعر مشفّرًا، ولا يظهر إلا بعد إدخال كلمة المرور.</p>
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
-            {saving ? "جاري الحفظ..." : "حفظ"}
+            {saving ? "جارٍ الحفظ..." : "حفظ"}
           </button>
         </form>
       </Modal>
@@ -322,14 +322,14 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
       <Modal open={!!priceFor} onClose={() => setPriceFor(null)} title={`سعر ${priceFor?.code ?? ""}`}>
         {priceStep === "password" ? (
           <form onSubmit={revealPrice} className="space-y-4">
-            <p className="text-sm text-subtext">اكتب كلمة المرور بتاعتك عشان تشوف السعر.</p>
+            <p className="text-sm text-subtext">أدخل كلمة المرور لعرض السعر.</p>
             <Field label="كلمة المرور" required>
               <input type="password" value={pwd} onChange={e => setPwd(e.target.value)} className="eg-input" autoFocus autoComplete="current-password" />
             </Field>
             <FormError>{priceErr}</FormError>
             <button type="submit" disabled={priceBusy || !pwd} className="eg-btn-primary w-full">
               {priceBusy ? <Spinner /> : <Eye className="size-4" />}
-              {priceBusy ? "جاري التحقق..." : "عرض السعر"}
+              {priceBusy ? "جارٍ التحقق..." : "عرض السعر"}
             </button>
           </form>
         ) : (

@@ -58,7 +58,7 @@ export async function POST(request: Request) {
 
   const headRows: [string, string][] = [
     ["رقم أمر الشراء", label],
-    ["أمر الشغل", wo ?? "بدون أمر شغل"],
+    ["أمر العمل", wo ?? "بدون أمر عمل"],
     ["تاريخ الطلب", order.request_date],
     ["الحالة", order.status],
     ["أنشأه", who || "—"],

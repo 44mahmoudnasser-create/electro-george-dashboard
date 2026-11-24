@@ -94,7 +94,7 @@ function Shell({ user, initialCollapsed, children }: {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:right-3 focus:top-3 focus:z-[300] focus:rounded-lg focus:bg-accent-solid focus:px-3 focus:py-2 focus:text-sm focus:text-white"
       >
-        تخطي إلى المحتوى
+        انتقل إلى المحتوى
       </a>
 
       <Sidebar

@@ -107,10 +107,10 @@ export default function Sidebar({
     setPushBusy(true);
     try {
       const ok = await subscribeToPush(user.id);
-      if (ok) toast.success("تم تفعيل إشعارات الحضور على الجهاز ده");
-      else toast.error("ماقدرناش نفعّل الإشعارات. اتأكد إنك سمحت بيها من إعدادات المتصفح");
+      if (ok) toast.success("تم تفعيل إشعارات الحضور على هذا الجهاز");
+      else toast.error("تعذّر تفعيل الإشعارات. تأكد من السماح بها في إعدادات المتصفح");
     } catch (e) {
-      toast.error((e as Error).message || "حصلت مشكلة، حاول تاني");
+      toast.error((e as Error).message || "حدثت مشكلة، حاول مرة أخرى");
     }
     setPushBusy(false);
     setMenuOpen(false);
@@ -151,7 +151,7 @@ export default function Sidebar({
               <span className="block truncate text-[11px] leading-4 text-subtext">نظام إدارة المصنع</span>
             </span>
           </Link>
-          <button onClick={onClose} className="eg-icon-btn mr-auto size-8 md:hidden" aria-label="قفل القائمة">
+          <button onClick={onClose} className="eg-icon-btn mr-auto size-8 md:hidden" aria-label="إغلاق القائمة">
             <X className="size-4" />
           </button>
         </div>
@@ -254,7 +254,7 @@ export default function Sidebar({
               <MenuItem icon={KeyRound} onClick={() => { setMenuOpen(false); setPwOpen(true); }}>تغيير كلمة المرور</MenuItem>
               {canPush && (
                 <MenuItem icon={Bell} onClick={enablePush} disabled={pushBusy}>
-                  {pushBusy ? <span className="inline-flex items-center gap-2"><Spinner className="size-3.5" />جاري التفعيل...</span> : "تفعيل إشعارات الحضور"}
+                  {pushBusy ? <span className="inline-flex items-center gap-2"><Spinner className="size-3.5" />جارٍ التفعيل...</span> : "تفعيل إشعارات الحضور"}
                 </MenuItem>
               )}
               <div className="my-1 border-t border-border/60" />

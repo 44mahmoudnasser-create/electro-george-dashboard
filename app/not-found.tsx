@@ -9,11 +9,11 @@ export default function NotFound() {
           <SearchX className="size-6" strokeWidth={1.75} />
         </span>
         <p className="mt-4 font-mono text-xs text-muted">404</p>
-        <h1 className="mt-1 text-lg font-bold text-text">الصفحة مش موجودة</h1>
+        <h1 className="mt-1 text-lg font-bold text-text">الصفحة غير موجودة</h1>
         <p className="mt-1.5 text-sm leading-6 text-subtext">
-          ممكن يكون الرابط غلط، أو العنصر اتمسح.
+          قد يكون الرابط غير صحيح، أو أن العنصر حُذف.
         </p>
-        <Link href="/dashboard" className="eg-btn-primary mt-5">رجوع للوحة التحكم</Link>
+        <Link href="/dashboard" className="eg-btn-primary mt-5">العودة إلى لوحة التحكم</Link>
       </div>
     </div>
   );

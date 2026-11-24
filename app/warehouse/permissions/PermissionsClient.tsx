@@ -51,10 +51,10 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
   // تطبيق مجموعة تغييرات على التوالي، مع تأكيد واحد قبلها
   const applyChanges = async (changes: Change[], title: string) => {
     const safe = changes.filter(c => !(isLocked(c.role, c.perm) && !c.granted));
-    if (safe.length === 0) { toast.success("مفيش تغييرات تتطبق"); return; }
+    if (safe.length === 0) { toast.success("لا توجد تغييرات لتطبيقها"); return; }
     const ok = await confirm({
       title,
-      message: `هيتعدّل ${safe.length} صلاحية. التغيير بيسري فوراً على كل المستخدمين في الأدوار دي.`,
+      message: `سيُعدَّل ${safe.length} صلاحية. يسري التغيير فوراً على جميع المستخدمين في هذه الأدوار.`,
       confirmText: "تأكيد",
       tone: safe.some(c => !c.granted) ? "danger" : undefined,
     });
@@ -91,7 +91,7 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
     );
 
   const copyPermissions = () => {
-    if (!copyFrom || !copyTo || copyFrom === copyTo) { toast.error("اختار دورين مختلفين"); return; }
+    if (!copyFrom || !copyTo || copyFrom === copyTo) { toast.error("اختر دورين مختلفين"); return; }
     const changes = allPerms
       .filter(p => has(copyFrom, p) !== has(copyTo, p))
       .map(p => ({ role: copyTo, perm: p, granted: has(copyFrom, p) }));
@@ -114,7 +114,7 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
       <PageHeader
         title="صلاحيات المخزن"
         icon={ShieldCheck}
-        subtitle="حدد اللي كل دور يقدر يعمله في المخزن. أي تغيير بيسري فوراً."
+        subtitle="حدِّد ما يمكن لكل دور تنفيذه في المخزن. يسري أي تغيير فوراً."
       />
       <PageBody>
         {/* شريط الأدوات: بحث + نسخ صلاحيات بين الأدوار */}
@@ -158,8 +158,8 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                       title={`${roleLabel(r)} (${r})`}>
                       <div className="text-[12px] font-semibold leading-5 text-text break-words">{roleLabel(r)}</div>
                       <div className="mt-0.5 flex items-center justify-between gap-1 text-[11px] text-subtext">
-                        <span className="tabular-nums" title="عدد الصلاحيات المفعلة">{countOf(r)}/{allPerms.length}</span>
-                        <span className="tabular-nums" title={names || "مفيش مستخدمين"}>{roleUsers.length} مستخدم</span>
+                        <span className="tabular-nums" title="عدد الصلاحيات المفعّلة">{countOf(r)}/{allPerms.length}</span>
+                        <span className="tabular-nums" title={names || "لا يوجد مستخدمون"}>{roleUsers.length} مستخدم</span>
                       </div>
                       <div className="mt-1.5 flex gap-1">
                         <button type="button" onClick={() => setAllFor(r, true)} disabled={busy} title="تفعيل كل صلاحيات الدور"
@@ -208,7 +208,7 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
                                   aria-checked={on}
                                   aria-label={`${info.label} — ${roleLabel(r)}`}
                                   disabled={busy || locked}
-                                  title={locked ? "مش هينفع تسحب الصلاحية دي من دورك انت" : on ? "مفعّلة — اضغط للتعطيل" : "معطّلة — اضغط للتفعيل"}
+                                  title={locked ? "لا يمكن سحب هذه الصلاحية من دورك الحالي" : on ? "مفعّلة — اضغط للتعطيل" : "معطّلة — اضغط للتفعيل"}
                                   onClick={() => toggle(r, perm)}
                                   className={cn(
                                     "relative inline-flex h-4 w-7 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50",
@@ -231,14 +231,14 @@ export default function PermissionsClient({ roles, initialGranted, currentRole, 
               })}
               {visibleGroups.length === 0 && (
                 <tr>
-                  <td colSpan={roles.length + 1} className="px-3 py-6 text-center text-xs text-subtext">مفيش صلاحيات بالبحث ده</td>
+                  <td colSpan={roles.length + 1} className="px-3 py-6 text-center text-xs text-subtext">لا توجد صلاحيات تطابق البحث</td>
                 </tr>
               )}
             </tbody>
           </table>
         </div>
         <p className="mt-2 text-[11px] text-subtext">
-          ده بيتحكم في صلاحيات المخزن بس. صلاحيات باقي الأقسام (الطلبات والأوامر والحضور) لسه متظبطة من السيستم نفسه.
+          يتحكم هذا في صلاحيات المخزن فقط. صلاحيات باقي الأقسام (الطلبات والأوامر والحضور) مُهيَّأة من النظام نفسه حتى الآن.
         </p>
       </PageBody>
     </Page>
