@@ -27,12 +27,10 @@ export default async function WarehouseDashboardPage() {
       .limit(10),
   ]);
 
-  // إجمالي المتاح لكل صنف + لكل موقع (من الأرصدة)
+  // المتاح لكل صنف (من الأرصدة). مفيش إجمالي لكل موقع: الأصناف بوحدات مختلفة
   const availByItem = new Map<number, number>();
-  const availByLocation = new Map<number, number>();
   for (const b of balances ?? []) {
     availByItem.set(b.item_id, (availByItem.get(b.item_id) ?? 0) + Number(b.qty_available));
-    availByLocation.set(b.location_id, (availByLocation.get(b.location_id) ?? 0) + Number(b.qty_available));
   }
 
   const lowStock = (items ?? [])
@@ -44,9 +42,6 @@ export default async function WarehouseDashboardPage() {
     itemsCount: items?.length ?? 0,
     locationsCount: (locations ?? []).filter(l => l.status === "ACTIVE").length,
     lowStock,
-    byLocation: (locations ?? [])
-      .map(l => ({ id: l.id, code: l.code, name: l.name, available: availByLocation.get(l.id) ?? 0 }))
-      .filter(l => l.available > 0),
     recent: (recent ?? []).map((r: any) => ({
       id: r.id,
       txn_type: r.txn_type,

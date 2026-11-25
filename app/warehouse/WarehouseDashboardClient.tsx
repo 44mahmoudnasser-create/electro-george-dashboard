@@ -10,7 +10,6 @@ export type WhDashboardData = {
   itemsCount: number;
   locationsCount: number;
   lowStock: { id: number; code: string; name: string; unit: string; min_qty: number; available: number }[];
-  byLocation: { id: number; code: string; name: string; available: number }[];
   recent: {
     id: number; txn_type: string; qty_change: number; created_at: string;
     item: { code: string; name: string; unit: string } | null;
@@ -47,7 +46,7 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
           ))}
         </div>
 
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <div className="mt-4">
           <section className="eg-card !p-0 overflow-hidden">
             <h2 className="px-4 py-3 text-sm font-semibold text-text">أصناف تحت الحد الأدنى</h2>
             {data.lowStock.length === 0 ? (
@@ -71,27 +70,6 @@ export default function WarehouseDashboardClient({ data }: { data: WhDashboardDa
             )}
           </section>
 
-          <section className="eg-card !p-0 overflow-hidden">
-            <h2 className="px-4 py-3 text-sm font-semibold text-text">الرصيد حسب الموقع</h2>
-            {data.byLocation.length === 0 ? (
-              <EmptyState compact message="لا توجد أرصدة مسجَّلة في المواقع" />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="eg-table min-w-[320px]">
-                  <thead><tr><th>الموقع</th><th>الاسم</th><th className="w-28">المتاح (إجمالي)</th></tr></thead>
-                  <tbody>
-                    {data.byLocation.map(l => (
-                      <tr key={l.id}>
-                        <td className="font-mono text-xs">{l.code}</td>
-                        <td>{l.name}</td>
-                        <td className="tabular-nums">{l.available}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
         </div>
 
         <section className="eg-card mt-4 !p-0 overflow-hidden">
