@@ -14,6 +14,7 @@ export const WH_PERMISSION = {
   returnVerify: "return_verify",
   viewPrices: "view_prices",
   managePermissions: "manage_permissions",
+  holdStock: "hold_stock",
 } as const;
 
 // الأدوار اللي ممكن تتعدل صلاحياتها من الشاشة (الأدوار اللي المستخدمين بيتسجلوا بيها)
@@ -31,5 +32,6 @@ export const WH_PERMISSION_LABELS: Record<string, { label: string; description: 
   return_create: { label: "مرتجع", description: "يسجّل مرتجعًا لقسمه" },
   return_verify: { label: "التحقق من المرتجعات", description: "يتحقق من المرتجعات وينقل المقبول إلى التخزين" },
   view_prices: { label: "عرض الأسعار", description: "يطّلع على سعر الوحدة بعد إدخال كلمة المرور" },
+  hold_stock: { label: "حجز الرصيد", description: "يحجز كمية من رصيد المخزن لصنف أو لبند أمر عمل، ويفك الحجز" },
   manage_permissions: { label: "إدارة الصلاحيات", description: "يغيّر صلاحيات المخزن لكل دور" },
 };

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Users, Wrench, ClipboardList, FolderOpen, AlertTriangle,
   ShoppingCart, CalendarCheck, BarChart3, Scissors, Paintbrush,
-  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, ShieldCheck, Building2, type LucideIcon,
+  Hammer, History, Cog, Warehouse, MapPin, Boxes, ArrowDownToLine, ArrowLeftRight, Undo2, ShieldCheck, Building2, Truck, type LucideIcon,
 } from "lucide-react";
 
 export type NavItem = {
@@ -13,9 +13,14 @@ export type NavItem = {
   // السكرتير يشوف الداشبورد والحضور بس. أي دور تاني (admin / manager / غير معروف) يشوف كل حاجة
   // الصفحات نفسها بتتحمي بالصلاحيات، والـ nav بس بيخفي الروابط.
   secretaryVisible?: boolean;
+  // لو موجودة: الرابط للأدوار دي بس (حتى المدير مايشوفوش)
+  roles?: string[];
 };
 
-export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "system";
+export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "supply" | "system";
+
+// سلسلة الإمداد (تخطيط المواد): الصفحة لدور matplaning بس
+export const SUPPLY_CHAIN_ROLES = ["matplaning"];
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "overview", label: "نظرة عامة" },
@@ -23,6 +28,7 @@ export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "people", label: "العمالة" },
   { key: "inventory", label: "المخزن والمستندات" },
   { key: "warehouse", label: "المخزن الداخلي" },
+  { key: "supply", label: "سلسلة الإمداد" },
   { key: "system", label: "النظام" },
 ];
 
@@ -51,6 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/warehouse/transfers", label: "التحويلات",     short: "التحويل",  icon: ArrowLeftRight,  group: "warehouse" },
   { href: "/warehouse/returns",   label: "المرتجعات",     short: "المرتجع",  icon: Undo2,           group: "warehouse", secretaryVisible: true },
   { href: "/warehouse/permissions", label: "صلاحيات المخزن", short: "الصلاحيات", icon: ShieldCheck, group: "warehouse" },
+  { href: "/supply-chain", label: "تخطيط المواد", short: "التخطيط", icon: Truck, group: "supply", roles: SUPPLY_CHAIN_ROLES },
 ];
 
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
@@ -70,6 +77,16 @@ export const WH_NAV_PERMS: Record<string, string[]> = {
 };
 
 export function navForRole(
+  role: string | null | undefined,
+  department?: string | null,
+  whPerms: string[] = [],
+): NavItem[] {
+  // الروابط المقصورة على أدوار معيّنة (roles) بتظهر لأصحابها بس
+  const own = NAV_ITEMS.filter(n => n.roles?.includes(role ?? ""));
+  return [...baseNavForRole(role, department, whPerms).filter(n => !n.roles), ...own];
+}
+
+function baseNavForRole(
   role: string | null | undefined,
   department?: string | null,
   whPerms: string[] = [],

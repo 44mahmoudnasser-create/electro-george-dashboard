@@ -20,6 +20,10 @@ const MESSAGES: Record<string, string> = {
   SAME_LOCATION: "يجب أن يكون الموقعان مختلفين",
   NOT_A_RETURN: "هذا المستند ليس مرتجعًا",
   DEPARTMENT_REQUIRED: "اختر القسم",
+  BALANCE_NOT_FOUND: "تعذّر العثور على هذا الرصيد",
+  WO_ITEM_NOT_FOUND: "تعذّر العثور على بند أمر العمل",
+  HOLD_NOT_FOUND: "تعذّر العثور على هذا الحجز",
+  HOLD_NOT_ACTIVE: "هذا الحجز مفكوك بالفعل",
   NOT_FOUND: "تعذّر العثور على هذا السجل",
 };
 
