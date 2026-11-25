@@ -20,6 +20,8 @@ export default async function SupplyChainPage() {
     auth: { persistSession: false },
   });
 
+  // الحجوزات لو جدولها مش موجود (051 ماتشغلش) الصفحة تفضل شغالة وتعرض تنبيه
+  let holdsError: string | null = null;
   const [orders, items, bom, totalBom, whItems, balances, holds] = await Promise.all([
     fetchAll<any>((f, t) => sb.from("work_orders")
       .select("id, wo_number, client_name, project_name, description")
@@ -42,7 +44,8 @@ export default async function SupplyChainPage() {
       .order("id", { ascending: true }).range(f, t)),
     fetchAll<any>((f, t) => sb.from("wh_stock_holds")
       .select("id, inventory_id, item_id, location_id, batch_no, serial_no, qty, work_order_item_id, note, status, created_at, released_at")
-      .order("id", { ascending: false }).range(f, t)),
+      .order("id", { ascending: false }).range(f, t))
+      .catch((e: Error) => { holdsError = e.message; return [] as any[]; }),
   ]);
 
   return (
@@ -59,6 +62,7 @@ export default async function SupplyChainPage() {
           location: one(b.location),
         }))}
         holds={holds.map(h => ({ ...h, qty: Number(h.qty) }))}
+        holdsError={holdsError}
       />
     </AppShell>
   );

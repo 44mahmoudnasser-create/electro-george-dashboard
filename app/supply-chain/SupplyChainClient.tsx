@@ -45,9 +45,9 @@ const ITEM_STATUS: Record<string, string> = { draft: "مسودة", sent: "مرس
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 const fmt = (n: number) => Number(n.toFixed(3)).toString();
 
-export default function SupplyChainClient({ orders, items, bom, totalBom, whItems, balances, holds }: {
+export default function SupplyChainClient({ orders, items, bom, totalBom, whItems, balances, holds, holdsError }: {
   orders: Order[]; items: WoItem[]; bom: BomLine[]; totalBom: TotalBomLine[];
-  whItems: WhItem[]; balances: Balance[]; holds: Hold[];
+  whItems: WhItem[]; balances: Balance[]; holds: Hold[]; holdsError?: string | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -192,6 +192,10 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
       </PageHeader>
 
       <PageBody>
+        {holdsError && (
+          <FormError>تعذّر تحميل الحجوزات، ولن يعمل الحجز حتى يُضاف جدول الحجوزات (051). ({holdsError})</FormError>
+        )}
+
         {/* ── أوامر العمل وبنودها ── */}
         {tab === "orders" && (
           filteredOrders.length === 0 ? (
