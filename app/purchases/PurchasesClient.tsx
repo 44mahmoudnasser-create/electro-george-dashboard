@@ -104,7 +104,7 @@ export default function PurchasesClient({
   const isPurchaseDept = role === "purchase" || PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase());
   // التوريد (كامل أو جزئي): المدير وقسم الشراء بس
   const canReceive = isManager || isPurchaseDept;
-  // أي تعديل على أمر أو بند (إضافة / تعديل / حذف / صور): المدير بس
+  // أي تعديل على أمر أو بند (إضافة / تعديل / صور): المدير بس. الأوامر والبنود مابتتحذفش بعد إضافتها
   const canEditOrder = (_o: PurchaseOrder) => isManager;
   // السكرتير يقدر ينشئ أمر جديد في قسمه، ويضيف بنود/صور لأمره هو طالما لسه "جديد"
   const isSecretary = role === "secretary";
@@ -439,41 +439,6 @@ export default function PurchasesClient({
     toast.success("تم حفظ التاريخ المتوقع");
   };
 
-  const removeItem = async (orderId: number, item: PurchaseItem) => {
-    const ok = await confirm({
-      title: "حذف هذا البند؟",
-      message: <>سيُحذف البند <span className="font-semibold text-text">{item.item_name}</span> من أمر الشراء.</>,
-      confirmText: "حذف البند",
-      tone: "danger",
-    });
-    if (!ok) return;
-    const { error } = await supabase.from("purchase_items").delete().eq("id", item.id);
-    if (error) { toast.error(error.message); return; }
-    setOrders(prev => prev.map(o => o.id === orderId
-      ? { ...o, purchase_items: o.purchase_items.filter(it => it.id !== item.id) } : o));
-    toast.success("تم حذف البند");
-  };
-
-  const removeOrder = async (order: PurchaseOrder) => {
-    const n = order.purchase_items.length;
-    const ok = await confirm({
-      title: "حذف أمر الشراء بكل بنوده؟",
-      message: (
-        <>
-          سيُحذف أمر الشراء <span className="font-semibold text-text">{orderLabel(order)}</span>
-          {n > 0 ? <> ويتضمن <span className="tabular-nums">{n}</span> بند</> : null}.
-        </>
-      ),
-      confirmText: "حذف الأمر",
-      tone: "danger",
-    });
-    if (!ok) return;
-    const { error } = await supabase.from("purchase_orders").delete().eq("id", order.id);
-    if (error) { toast.error(error.message); return; }
-    setOrders(prev => prev.filter(o => o.id !== order.id));
-    toast.success("تم حذف أمر الشراء");
-  };
-
   const addItemOrder = addItemOrderId !== null ? orders.find(o => o.id === addItemOrderId) : undefined;
   const receiveOrder = receiveOrderId !== null ? orders.find(o => o.id === receiveOrderId) : undefined;
 
@@ -569,15 +534,6 @@ export default function PurchasesClient({
                           </button>
                         </Tooltip>
                       )}
-                      {isManager && (
-                        <Tooltip content="حذف الأمر">
-                          <button type="button" aria-label="حذف أمر الشراء"
-                            onClick={e => { e.preventDefault(); removeOrder(order); }}
-                            className="eg-icon-btn-danger">
-                            <Trash2 className="size-3.5" />
-                          </button>
-                        </Tooltip>
-                      )}
                     </div>
                   </summary>
 
@@ -663,14 +619,6 @@ export default function PurchasesClient({
                                           <button type="button" onClick={() => openEditItem(item)}
                                             className="eg-icon-btn" aria-label="تعديل البند">
                                             <Pencil className="size-3.5" />
-                                          </button>
-                                        </Tooltip>
-                                      )}
-                                      {isManager && (
-                                        <Tooltip content="حذف">
-                                          <button type="button" onClick={() => removeItem(order.id, item)}
-                                            className="eg-icon-btn-danger" aria-label="حذف البند">
-                                            <Trash2 className="size-3.5" />
                                           </button>
                                         </Tooltip>
                                       )}
