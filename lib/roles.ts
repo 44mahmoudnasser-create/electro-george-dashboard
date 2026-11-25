@@ -7,7 +7,7 @@ export const ROLE_LABEL: Record<string, string> = {
   warehouse: "أمين المخزن",
   dcmanger: "مدير مركز التوزيع",
   dcspv: "مشرف مركز التوزيع",
-  matplaning: "تخطيط المواد",
+  matplanning: "تخطيط المواد",
   matspv: "مشرف المواد",
   purchase: "المشتريات",
 };

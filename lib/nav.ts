@@ -19,8 +19,8 @@ export type NavItem = {
 
 export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "supply" | "system";
 
-// سلسلة الإمداد (تخطيط المواد): الصفحة لدور matplaning بس
-export const SUPPLY_CHAIN_ROLES = ["matplaning"];
+// سلسلة الإمداد (تخطيط المواد): الصفحة لدور matplanning بس
+export const SUPPLY_CHAIN_ROLES = ["matplanning"];
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "overview", label: "نظرة عامة" },
@@ -63,6 +63,9 @@ export const NAV_ITEMS: NavItem[] = [
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
 export const PURCHASE_TEAM_DEPTS = ["purchase", "supmanager"];
 
+// قسم سلسلة الإمداد بيشوف روابط المخزن الداخلي (DC) وطلبات الشراء بس، بغض النظر عن الدور
+export const SUPPLY_CHAIN_DEPTS = ["SUPPLYCHAIN"];
+
 // الصلاحية اللي بتفتح كل رابط في قسم المخزن (أي واحدة منهم تكفي)
 export const WH_NAV_PERMS: Record<string, string[]> = {
   "/warehouse": ["view_inventory"],
@@ -91,6 +94,12 @@ function baseNavForRole(
   department?: string | null,
   whPerms: string[] = [],
 ): NavItem[] {
+  // سلسلة الإمداد: المخزن الداخلي (المدير والأدمن كل الروابط، غيرهم حسب الصلاحية) + طلبات الشراء
+  if (SUPPLY_CHAIN_DEPTS.includes((department ?? "").toUpperCase())) {
+    const allWh = role === "admin" || role === "manager";
+    return NAV_ITEMS.filter(n => n.href === "/purchases" || (n.group === "warehouse"
+      && (allWh || (WH_NAV_PERMS[n.href] ?? []).some(p => whPerms.includes(p)))));
+  }
   // فريق الشراء (بالقسم أو بالدور) بيشوف صفحة طلبات الشراء بس
   if (PURCHASE_TEAM_DEPTS.includes((department ?? "").toLowerCase()) || role === "purchase") {
     return NAV_ITEMS.filter(n => n.href === "/purchases");

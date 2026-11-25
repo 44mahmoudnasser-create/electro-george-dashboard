@@ -18,7 +18,7 @@ export const WH_PERMISSION = {
 } as const;
 
 // الأدوار اللي ممكن تتعدل صلاحياتها من الشاشة (الأدوار اللي المستخدمين بيتسجلوا بيها)
-export const WH_ROLES = ["manager", "dcmanger", "dcspv", "warehouse", "matplaning", "matspv", "purchase", "admin", "secretary"] as const;
+export const WH_ROLES = ["manager", "dcmanger", "dcspv", "warehouse", "matplanning", "matspv", "purchase", "admin", "secretary"] as const;
 
 // وصف كل صلاحية بالعربي (للشاشة)
 export const WH_PERMISSION_LABELS: Record<string, { label: string; description: string }> = {

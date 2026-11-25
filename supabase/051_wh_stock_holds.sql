@@ -1,6 +1,6 @@
 -- ============================================================
 -- 051 — حجز رصيد من المخزن (مركز التوزيع) لصنف معيّن
--- • تخطيط المواد (matplaning) يحجز كمية من رصيد موقع معيّن، ويربطها اختياريًا ببند أمر عمل
+-- • تخطيط المواد (matplanning) يحجز كمية من رصيد موقع معيّن، ويربطها اختياريًا ببند أمر عمل
 -- • الحجز بيمشي من محرك الحركات (post_wh_movement: RESERVE / RELEASE) فبيزوّد qty_reserved
 --   ويقلل المتاح، والصرف والتحويل مايقدروش يمسّوا الكمية المحجوزة
 -- • فك الحجز بيرجّع الكمية للمتاح (الحجز بيفضل في السجل بحالة RELEASED)
@@ -34,7 +34,7 @@ create policy wh_stock_holds_read on public.wh_stock_holds for select to authent
 -- الكتابة من الدوال بس
 revoke insert, update, delete on public.wh_stock_holds from anon, authenticated;
 
-insert into public.wh_role_permissions (role, permission) values ('matplaning', 'hold_stock')
+insert into public.wh_role_permissions (role, permission) values ('matplanning', 'hold_stock')
 on conflict do nothing;
 
 -- ---------- حجز ----------
