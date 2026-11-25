@@ -13,14 +13,16 @@ export type NavItem = {
   // السكرتير يشوف الداشبورد والحضور بس. أي دور تاني (admin / manager / غير معروف) يشوف كل حاجة
   // الصفحات نفسها بتتحمي بالصلاحيات، والـ nav بس بيخفي الروابط.
   secretaryVisible?: boolean;
-  // لو موجودة: الرابط للأدوار دي بس (حتى المدير مايشوفوش)
-  roles?: string[];
+  // لو موجودة: الرابط بيظهر بس لما ترجع true (وبيتشال من باقي القواعد)
+  only?: (role?: string | null, department?: string | null) => boolean;
 };
 
 export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "supply" | "system";
 
-// سلسلة الإمداد (تخطيط المواد): الصفحة لدور matplanning بس
-export const SUPPLY_CHAIN_ROLES = ["matplanning"];
+// تخطيط المواد: لدور المدير وتخطيط المواد جوه قسم سلسلة الإمداد بس
+export const MATERIAL_PLANNING_ROLES = ["manager", "matplanning"];
+export const canSeeMaterialPlanning = (role?: string | null, department?: string | null) =>
+  MATERIAL_PLANNING_ROLES.includes(role ?? "") && (department ?? "").toUpperCase() === "SUPPLYCHAIN";
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "overview", label: "نظرة عامة" },
@@ -57,7 +59,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/warehouse/transfers", label: "التحويلات",     short: "التحويل",  icon: ArrowLeftRight,  group: "warehouse" },
   { href: "/warehouse/returns",   label: "المرتجعات",     short: "المرتجع",  icon: Undo2,           group: "warehouse", secretaryVisible: true },
   { href: "/warehouse/permissions", label: "صلاحيات المخزن", short: "الصلاحيات", icon: ShieldCheck, group: "warehouse" },
-  { href: "/supply-chain", label: "تخطيط المواد", short: "التخطيط", icon: Truck, group: "supply", roles: SUPPLY_CHAIN_ROLES },
+  { href: "/material-planning", label: "تخطيط المواد", short: "التخطيط", icon: Truck, group: "supply", only: canSeeMaterialPlanning },
 ];
 
 // قسم الشراء (department = purchase) بيشوف صفحة طلبات الشراء بس، بغض النظر عن الدور
@@ -84,9 +86,9 @@ export function navForRole(
   department?: string | null,
   whPerms: string[] = [],
 ): NavItem[] {
-  // الروابط المقصورة على أدوار معيّنة (roles) بتظهر لأصحابها بس
-  const own = NAV_ITEMS.filter(n => n.roles?.includes(role ?? ""));
-  return [...baseNavForRole(role, department, whPerms).filter(n => !n.roles), ...own];
+  // الروابط المقصورة (only) بتظهر لأصحابها بس
+  const own = NAV_ITEMS.filter(n => n.only?.(role, department));
+  return [...baseNavForRole(role, department, whPerms).filter(n => !n.only), ...own];
 }
 
 function baseNavForRole(

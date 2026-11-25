@@ -45,9 +45,9 @@ const ITEM_STATUS: Record<string, string> = { draft: "مسودة", sent: "مرس
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 const fmt = (n: number) => Number(n.toFixed(3)).toString();
 
-export default function SupplyChainClient({ orders, items, bom, totalBom, whItems, balances, holds, holdsError }: {
+export default function MaterialPlanningClient({ orders, items, bom, totalBom, whItems, balances, holds, holdsError, canHold }: {
   orders: Order[]; items: WoItem[]; bom: BomLine[]; totalBom: TotalBomLine[];
-  whItems: WhItem[]; balances: Balance[]; holds: Hold[]; holdsError?: string | null;
+  whItems: WhItem[]; balances: Balance[]; holds: Hold[]; holdsError?: string | null; canHold: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -286,7 +286,7 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
             bom={bom.filter(b => b.work_order_id === bomWo)}
             totalBom={totalBom.filter(b => b.wo_id === bomWo)}
             whItemByPart={whItemByPart} totalsByItem={totalsByItem} heldByWoItem={heldByWoItem}
-            onHold={(itemId, woItemId) => setHoldFor({ itemId, woItemId })}
+            onHold={canHold ? (itemId, woItemId) => setHoldFor({ itemId, woItemId }) : undefined}
           />
         )}
 
@@ -317,7 +317,7 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
                         <td className="tabular-nums text-subtext">{fmt(t.reserved)}</td>
                         <td className={cn("tabular-nums font-semibold", low ? "text-danger" : "text-text")}>{fmt(t.available)}</td>
                         <td className="text-end">
-                          {t.available > 0 && i.status === "ACTIVE" && (
+                          {canHold && t.available > 0 && i.status === "ACTIVE" && (
                             <button type="button" className="eg-btn-ghost eg-btn-xs" onClick={() => setHoldFor({ itemId: i.id, woItemId: null })}>
                               <Lock className="size-3" />حجز
                             </button>
@@ -348,7 +348,7 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
                 <tbody>
                   {filteredBalances.map(b => {
                     const it = whItemById.get(b.item_id);
-                    const canHold = b.qty_available > 0 && b.location?.level !== "QUARANTINE" && it?.status === "ACTIVE";
+                    const holdable = canHold && b.qty_available > 0 && b.location?.level !== "QUARANTINE" && it?.status === "ACTIVE";
                     return (
                       <tr key={b.id}>
                         <td className="font-mono text-xs">{it?.code ?? "—"}</td>
@@ -362,7 +362,7 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
                         <td className="tabular-nums text-subtext">{fmt(b.qty_reserved)}</td>
                         <td className="tabular-nums font-semibold text-text">{fmt(b.qty_available)}</td>
                         <td className="text-end">
-                          {canHold && (
+                          {holdable && (
                             <button type="button" className="eg-btn-ghost eg-btn-xs"
                               onClick={() => setHoldFor({ itemId: b.item_id, woItemId: null, balanceId: b.id })}>
                               <Lock className="size-3" />حجز
@@ -408,11 +408,11 @@ export default function SupplyChainClient({ orders, items, bom, totalBom, whItem
                         <td className="text-xs">{h.note || "—"}</td>
                         <td className="tabular-nums text-xs">{h.created_at.slice(0, 10)}</td>
                         <td className="text-end">
-                          {h.status === "ACTIVE" ? (
+                          {h.status === "ACTIVE" && canHold ? (
                             <button type="button" className="eg-btn-ghost eg-btn-xs" onClick={() => release(h)}>
                               <LockOpen className="size-3" />فك الحجز
                             </button>
-                          ) : (
+                          ) : h.status === "ACTIVE" ? null : (
                             <Badge label="مفكوك" tone="neutral" dot={false} />
                           )}
                         </td>
@@ -445,7 +445,7 @@ function BomView({
   orders: Order[]; bomWo: number | null; setBomWo: (id: number | null) => void; search: string;
   woItems: WoItem[]; bom: BomLine[]; totalBom: TotalBomLine[];
   whItemByPart: Map<string, WhItem>; totalsByItem: Map<number, { available: number }>;
-  heldByWoItem: Map<number, number>; onHold: (itemId: number, woItemId: number | null) => void;
+  heldByWoItem: Map<number, number>; onHold?: (itemId: number, woItemId: number | null) => void;
 }) {
   const [itemFilter, setItemFilter] = useState<string>("");
   const match = (l: { description: string; part_no: string | null }) =>
@@ -461,7 +461,7 @@ function BomView({
         <span className={cn("tabular-nums text-xs", avail > 0 ? "text-success" : "text-danger")}>
           {fmt(avail)} <span className="text-subtext">{wh.unit}</span>
         </span>
-        {avail > 0 && wh.status === "ACTIVE" && (
+        {onHold && avail > 0 && wh.status === "ACTIVE" && (
           <button type="button" className="eg-btn-ghost eg-btn-xs" onClick={() => onHold(wh.id, woItemId)}>
             <Lock className="size-3" />حجز
           </button>

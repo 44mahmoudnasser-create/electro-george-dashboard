@@ -3,7 +3,7 @@ import { getUserRole } from "@/lib/get-role";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import DashboardClient from "./DashboardClient";
-import { SUPPLY_CHAIN_ROLES } from "@/lib/nav";
+import { canSeeMaterialPlanning } from "@/lib/nav";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ export default async function DashboardPage() {
   // قسم الشراء مالوش داشبورد، بيدخل على طلبات الشراء على طول
   if (role === "purchase" || ["purchase", "supmanager"].includes((department ?? "").toLowerCase())) redirect("/purchases");
   // تخطيط المواد بيدخل على صفحة سلسلة الإمداد
-  if (SUPPLY_CHAIN_ROLES.includes(role)) redirect("/supply-chain");
+  if (role === "matplanning" && canSeeMaterialPlanning(role, department)) redirect("/material-planning");
   // أدوار المخزن ومركز التوزيع بتدخل على المخزن (الداشبورد الرئيسي للإدارة والمدير والسكرتير بس)
   if (!["admin", "manager", "secretary"].includes(role)) redirect("/warehouse");
 

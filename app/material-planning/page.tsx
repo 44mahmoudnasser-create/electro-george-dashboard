@@ -3,16 +3,19 @@ import { createClient } from "@supabase/supabase-js";
 import AppShell from "@/components/layout/AppShell";
 import { getUserRole } from "@/lib/get-role";
 import { fetchAll } from "@/lib/warehouse/fetch-all";
-import { SUPPLY_CHAIN_ROLES } from "@/lib/nav";
-import SupplyChainClient from "./SupplyChainClient";
+import { canSeeMaterialPlanning } from "@/lib/nav";
+import { loadWhPerms } from "@/lib/warehouse/perms.server";
+import MaterialPlanningClient from "./MaterialPlanningClient";
 export const dynamic = "force-dynamic";
 
 const one = (v: any) => (Array.isArray(v) ? v[0] : v) ?? null;
 
-export default async function SupplyChainPage() {
-  const { user, role } = await getUserRole();
+export default async function MaterialPlanningPage() {
+  const { user, role, department } = await getUserRole();
   if (!user) redirect("/login");
-  if (!SUPPLY_CHAIN_ROLES.includes(role)) redirect("/dashboard");
+  if (!canSeeMaterialPlanning(role, department)) redirect("/dashboard");
+  // الحجز بصلاحية hold_stock (من صفحة صلاحيات المخزن)
+  const canHold = (await loadWhPerms(role)).has("hold_stock");
 
   // الصفحة للقراءة بس (الحجز بيتعمل من المتصفح بصلاحية المستخدم نفسه عن طريق wh_hold_stock).
   // بنقرا بمفتاح الخدمة بعد التأكد من الدور، علشان سياسات RLS بتاعة أوامر العمل والمخزن متفرقة على أدوار تانية.
@@ -50,7 +53,7 @@ export default async function SupplyChainPage() {
 
   return (
     <AppShell role={role}>
-      <SupplyChainClient
+      <MaterialPlanningClient
         orders={orders}
         items={items.map(i => ({ ...i, qty: Number(i.qty) }))}
         bom={bom.map(b => ({ ...b, qty: Number(b.qty), qty_dispensed: Number(b.qty_dispensed ?? 0) }))}
@@ -63,6 +66,7 @@ export default async function SupplyChainPage() {
         }))}
         holds={holds.map(h => ({ ...h, qty: Number(h.qty) }))}
         holdsError={holdsError}
+        canHold={canHold}
       />
     </AppShell>
   );

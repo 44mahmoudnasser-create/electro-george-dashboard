@@ -12,6 +12,10 @@ const withPWA = withPWAInit({
 
 const nextConfig = {
   images: { remotePatterns: [{ protocol: "https", hostname: "*.supabase.co" }] },
+  // صفحة تخطيط المواد اتنقلت من /supply-chain
+  async redirects() {
+    return [{ source: "/supply-chain", destination: "/material-planning", permanent: true }];
+  },
 };
 
 export default withPWA(nextConfig);
