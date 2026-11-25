@@ -19,10 +19,9 @@ export type NavItem = {
 
 export type NavGroupKey = "overview" | "production" | "people" | "inventory" | "warehouse" | "supply" | "system";
 
-// تخطيط المواد: لدور المدير وتخطيط المواد جوه قسم سلسلة الإمداد بس
-export const MATERIAL_PLANNING_ROLES = ["manager", "matplanning"];
+// تخطيط المواد: أي مدير (من أي قسم)، وتخطيط المواد جوه قسم سلسلة الإمداد
 export const canSeeMaterialPlanning = (role?: string | null, department?: string | null) =>
-  MATERIAL_PLANNING_ROLES.includes(role ?? "") && (department ?? "").toUpperCase() === "SUPPLYCHAIN";
+  role === "manager" || (role === "matplanning" && (department ?? "").toUpperCase() === "SUPPLYCHAIN");
 
 export const NAV_GROUPS: { key: NavGroupKey; label: string }[] = [
   { key: "overview", label: "نظرة عامة" },
