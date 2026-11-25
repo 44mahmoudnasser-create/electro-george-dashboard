@@ -13,7 +13,7 @@ import { Boxes, Plus, Save, Pencil, Search, Eye, Lock, Plus as PlusIcon } from "
 export type WhList = { id: number; name: string };
 export type WhItem = {
   id: number; code: string; name: string; name_en: string | null; part_no: string | null;
-  unit: string; min_qty: number; track_batch: boolean; track_serial: boolean;
+  unit: string; min_qty: number;
   status: "ACTIVE" | "INACTIVE"; category_id: number | null; manufacturing_id: number | null;
   category: { name: string } | null; manufacturing: { name: string } | null;
   received_at: string | null;
@@ -33,12 +33,12 @@ const quarterOf = (iso: string | null) => {
 
 type Form = {
   id: number | null; code: string; name: string; name_en: string; part_no: string; unit: string;
-  category_id: string; manufacturing_id: string; min_qty: string; track_batch: boolean; track_serial: boolean;
+  category_id: string; manufacturing_id: string; min_qty: string;
   status: WhItem["status"]; unit_price: string;
 };
 const emptyForm = (): Form => ({
   id: null, code: "", name: "", name_en: "", part_no: "", unit: "عدد", category_id: "", manufacturing_id: "",
-  min_qty: "0", track_batch: false, track_serial: false, status: "ACTIVE", unit_price: "",
+  min_qty: "0", status: "ACTIVE", unit_price: "",
 });
 
 export default function ItemsClient({ initialItems, categories, manufacturing, canManage, canViewPrices }: {
@@ -83,7 +83,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
       id: it.id, code: it.code, name: it.name, name_en: it.name_en ?? "", part_no: it.part_no ?? "",
       unit: it.unit, category_id: it.category_id ? String(it.category_id) : "",
       manufacturing_id: it.manufacturing_id ? String(it.manufacturing_id) : "",
-      min_qty: String(it.min_qty), track_batch: it.track_batch, track_serial: it.track_serial,
+      min_qty: String(it.min_qty),
       status: it.status, unit_price: "",
     });
     setError(""); setOpen(true);
@@ -114,7 +114,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
     const body = {
       id: form.id ?? undefined,
       code: form.code, name: form.name, name_en: form.name_en || null, part_no: form.part_no || null,
-      unit: form.unit, min_qty: Number(form.min_qty) || 0, track_batch: form.track_batch, track_serial: form.track_serial,
+      unit: form.unit, min_qty: Number(form.min_qty) || 0,
       status: form.status,
       category_id: form.category_id ? Number(form.category_id) : null,
       manufacturing_id: form.manufacturing_id ? Number(form.manufacturing_id) : null,
@@ -298,16 +298,6 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
               <input type="number" min="0" step="any" value={form.unit_price}
                 onChange={e => setForm(f => ({ ...f, unit_price: e.target.value }))} className="eg-input tabular-nums" />
             </Field>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-sm text-text">
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.track_batch} onChange={e => setForm(f => ({ ...f, track_batch: e.target.checked }))} />
-              تتبّع الدفعات
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={form.track_serial} onChange={e => setForm(f => ({ ...f, track_serial: e.target.checked }))} />
-              تتبّع الأرقام التسلسلية
-            </label>
           </div>
           <p className="flex items-center gap-1 text-xs text-subtext"><Lock className="size-3" />يُخزَّن السعر مشفّرًا، ولا يظهر إلا بعد إدخال كلمة المرور.</p>
           <FormError>{error}</FormError>

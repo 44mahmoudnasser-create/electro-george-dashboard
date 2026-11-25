@@ -17,7 +17,7 @@ import { Undo2, Plus, Save, ShieldCheck } from "lucide-react";
 
 export type WhReturn = {
   id: number; doc_no: string; department: string; created_at: string; note: string | null;
-  lines: { id: number; qty: number; qty_verified: number; batch_no: string; serial_no: string;
+  lines: { id: number; qty: number; qty_verified: number;
     item: { code: string; name: string; unit: string } | null }[];
 };
 

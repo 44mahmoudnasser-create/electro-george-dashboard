@@ -104,7 +104,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
 
   const sourcesFor = (itemId: number) => balances.filter(b => b.item_id === itemId);
   const sourceLabel = (b: WhBalanceOpt) =>
-    `${b.location?.code ?? "—"} · الدفعة ${b.batch_no || "—"} · الرقم التسلسلي ${b.serial_no || "—"} · المتاح ${b.qty_available}`;
+    `${b.location?.code ?? "—"} · المتاح ${b.qty_available}`;
 
   const submitIssue = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -246,7 +246,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
           <Field label="ملاحظات">
             <input value={notes} onChange={e => setNotes(e.target.value)} className="eg-input" />
           </Field>
-          <LinesEditor items={items} rows={rows} onChange={setRows} showBatchSerial={false} />
+          <LinesEditor items={items} rows={rows} onChange={setRows} />
           <FormError>{error}</FormError>
           <button type="submit" disabled={saving} className="eg-btn-primary w-full">
             {saving ? <Spinner /> : <Save className="size-4" />}
@@ -273,7 +273,7 @@ export default function RequestsClient({ requests, items, balances, workOrders, 
           ) : issueLines.map((l, idx) => (
             <div key={l.line_id} className="grid grid-cols-1 gap-2 rounded-lg border border-border/70 bg-card2/40 p-3 sm:grid-cols-3">
               <div className="text-sm text-text sm:col-span-3">{l.label} <span className="text-xs text-subtext">(المتبقي {l.open})</span></div>
-              <Field label="المصدر (موقع / الدفعة / الرقم التسلسلي)" required className="sm:col-span-2">
+              <Field label="المصدر (الموقع)" required className="sm:col-span-2">
                 <select value={l.source} onChange={e => setIssueLines(prev => prev.map((x, i) => i === idx ? { ...x, source: e.target.value } : x))} className="eg-select">
                   <option value="">— اختر —</option>
                   {sourcesFor(l.item_id).map(b => <option key={b.id} value={b.id}>{sourceLabel(b)}</option>)}

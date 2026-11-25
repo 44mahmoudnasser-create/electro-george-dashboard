@@ -19,7 +19,7 @@ export default async function WarehouseItemsPage() {
   const [items, { data: categories }, { data: manufacturing }, receipts] = await Promise.all([
     fetchAll<any>((from, to) =>
       supabase.from("wh_items")
-        .select("id, code, name, name_en, part_no, unit, min_qty, track_batch, track_serial, status, category_id, manufacturing_id, category:wh_categories(name), manufacturing:wh_manufacturing(name)")
+        .select("id, code, name, name_en, part_no, unit, min_qty, status, category_id, manufacturing_id, category:wh_categories(name), manufacturing:wh_manufacturing(name)")
         .order("code")
         .range(from, to)),
     supabase.from("wh_categories").select("id, name").order("name"),

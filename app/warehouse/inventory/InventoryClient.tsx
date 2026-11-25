@@ -9,8 +9,6 @@ import { Boxes, Search } from "lucide-react";
 
 export type WhBalance = {
   id: number;
-  batch_no: string;
-  serial_no: string;
   qty_on_hand: number;
   qty_reserved: number;
   qty_available: number;
@@ -68,7 +66,6 @@ export default function InventoryClient({ rows, locations }: {
               <thead>
                 <tr>
                   <th className="w-32">الكود</th><th>الصنف</th><th className="w-28">الموقع</th>
-                  <th className="w-24">الدفعة</th><th className="w-24">الرقم التسلسلي</th>
                   <th className="w-24">الكمية</th><th className="w-24">المحجوز</th><th className="w-24">المتاح</th>
                 </tr>
               </thead>
@@ -80,8 +77,6 @@ export default function InventoryClient({ rows, locations }: {
                       <td className="font-mono text-xs">{r.item?.code ?? "—"}</td>
                       <td>{itemName(r.item)}</td>
                       <td className="font-mono text-xs">{r.location?.code ?? "—"}</td>
-                      <td className="font-mono text-xs">{r.batch_no || "—"}</td>
-                      <td className="font-mono text-xs">{r.serial_no || "—"}</td>
                       <td className="tabular-nums">{r.qty_on_hand} {r.item?.unit}</td>
                       <td className="tabular-nums text-subtext">{r.qty_reserved}</td>
                       <td className={cn("tabular-nums font-semibold", low ? "text-danger" : "text-text")}>

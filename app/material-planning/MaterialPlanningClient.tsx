@@ -121,7 +121,7 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
     if (!s) return true;
     const it = whItemById.get(b.item_id);
     return norm(it?.code).includes(s) || norm(it?.part_no).includes(s) || itemSearchText(it).includes(s)
-      || norm(b.location?.code).includes(s) || norm(b.batch_no).includes(s);
+      || norm(b.location?.code).includes(s);
   }), [balances, whItemById, onlyAvailable, s]);
 
   const filteredHolds = useMemo(() => (showReleased ? holds : activeHolds).filter(h => {
@@ -158,7 +158,7 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
     orders: "بحث برقم الأمر أو العميل أو المشروع أو البند",
     bom: "بحث في وصف المادة أو رقم القطعة",
     items: "بحث بالكود أو الاسم أو رقم القطعة",
-    balances: "بحث بالصنف أو الموقع أو الدفعة",
+    balances: "بحث بالصنف أو الموقع",
     holds: "بحث بالصنف أو أمر العمل أو الملاحظة",
   };
 
@@ -343,7 +343,7 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
               <table className="eg-table min-w-[860px]">
                 <thead>
                   <tr>
-                    <th className="w-32">الكود</th><th>الصنف</th><th className="w-28">الموقع</th><th className="w-24">الدفعة</th>
+                    <th className="w-32">الكود</th><th>الصنف</th><th className="w-28">الموقع</th>
                     <th className="w-24">الكمية</th><th className="w-24">المحجوز</th><th className="w-24">المتاح</th><th className="w-20" />
                   </tr>
                 </thead>
@@ -359,7 +359,6 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
                           {b.location?.code ?? "—"}
                           {b.location?.level === "QUARANTINE" && <span className="ms-1"><Badge label="حجر" tone="warning" dot={false} /></span>}
                         </td>
-                        <td className="font-mono text-xs">{b.batch_no || b.serial_no || "—"}</td>
                         <td className="tabular-nums">{fmt(b.qty_on_hand)} <span className="text-xs text-subtext">{it?.unit}</span></td>
                         <td className="tabular-nums text-subtext">{fmt(b.qty_reserved)}</td>
                         <td className="tabular-nums font-semibold text-text">{fmt(b.qty_available)}</td>
@@ -773,7 +772,7 @@ function HoldModal({ target, onClose, whItem, balances, orders, itemsByWo, woIte
               <select value={balanceId} onChange={e => setBalanceId(e.target.value)} className="eg-select">
                 {balances.map(b => (
                   <option key={b.id} value={b.id}>
-                    {b.location?.code ?? "—"}{b.batch_no ? ` · دفعة ${b.batch_no}` : ""}{b.serial_no ? ` · ${b.serial_no}` : ""} — المتاح {fmt(b.qty_available)}
+                    {b.location?.code ?? "—"} — المتاح {fmt(b.qty_available)}
                   </option>
                 ))}
               </select>

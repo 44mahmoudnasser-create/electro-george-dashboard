@@ -5,7 +5,7 @@ import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { encryptValue } from "@/lib/warehouse/secure";
 
 // الأعمدة اللي بترجع للواجهة (السعر مش منها أبداً)
-const COLS = "id, code, name, name_en, part_no, unit, min_qty, track_batch, track_serial, status, category_id, manufacturing_id";
+const COLS = "id, code, name, name_en, part_no, unit, min_qty, status, category_id, manufacturing_id";
 
 type Body = {
   id?: number;
@@ -15,8 +15,6 @@ type Body = {
   part_no?: string | null;
   unit: string;
   min_qty: number;
-  track_batch: boolean;
-  track_serial: boolean;
   status: "ACTIVE" | "INACTIVE";
   category_id: number | null;
   manufacturing_id: number | null;
@@ -43,8 +41,9 @@ function fields(b: Body) {
     part_no: b.part_no?.trim() || null,
     unit: b.unit,
     min_qty: Number(b.min_qty) || 0,
-    track_batch: !!b.track_batch,
-    track_serial: !!b.track_serial,
+    // المخزن مش بيتتبع دفعات ولا أرقام تسلسلية
+    track_batch: false,
+    track_serial: false,
     status: b.status,
     category_id: b.category_id || null,
     manufacturing_id: b.manufacturing_id || null,

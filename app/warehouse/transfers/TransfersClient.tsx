@@ -109,14 +109,12 @@ export default function TransfersClient({ balances, locations, transfers, canTra
                 <div className="overflow-x-auto rounded-lg border border-border/70">
                   <table className="eg-table min-w-[620px]">
                     <thead>
-                      <tr><th>الصنف</th><th>الدفعة</th><th>الرقم التسلسلي</th><th className="w-24">المتاح</th><th className="w-32">الكمية المحولة</th></tr>
+                      <tr><th>الصنف</th><th className="w-24">المتاح</th><th className="w-32">الكمية المحولة</th></tr>
                     </thead>
                     <tbody>
                       {lines.map(b => (
                         <tr key={b.id}>
                           <td>{b.item ? `${b.item.code} — ${itemName(b.item)} (${b.item.unit})` : "—"}</td>
-                          <td className="font-mono text-xs">{b.batch_no || "—"}</td>
-                          <td className="font-mono text-xs">{b.serial_no || "—"}</td>
                           <td className="tabular-nums">{b.qty_available}</td>
                           <td>
                             <input type="number" min="0" max={b.qty_available} step="any"
