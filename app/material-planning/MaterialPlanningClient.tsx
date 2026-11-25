@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { itemName, itemSearchText } from "@/lib/warehouse/labels";
 import { whError } from "@/lib/warehouse/errors";
+import type { RequisitionLine } from "@/lib/internal-requisition";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import { Tabs } from "@/components/ui/Tabs";
 import Badge from "@/components/ui/Badge";
@@ -15,7 +16,7 @@ import Spinner from "@/components/ui/Spinner";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
-  Truck, ClipboardList, ListTree, Boxes, Warehouse, Lock, LockOpen, Search, ChevronDown,
+  Truck, ClipboardList, ListTree, Boxes, Warehouse, Lock, LockOpen, Search, ChevronDown, FileSpreadsheet,
 } from "lucide-react";
 
 /* ─────────── الأنواع ─────────── */
@@ -45,9 +46,9 @@ const ITEM_STATUS: Record<string, string> = { draft: "مسودة", sent: "مرس
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 const fmt = (n: number) => Number(n.toFixed(3)).toString();
 
-export default function MaterialPlanningClient({ orders, items, bom, totalBom, whItems, balances, holds, holdsError, canHold }: {
+export default function MaterialPlanningClient({ orders, items, bom, totalBom, whItems, balances, holds, holdsError, canHold, plannerName }: {
   orders: Order[]; items: WoItem[]; bom: BomLine[]; totalBom: TotalBomLine[];
-  whItems: WhItem[]; balances: Balance[]; holds: Hold[]; holdsError?: string | null; canHold: boolean;
+  whItems: WhItem[]; balances: Balance[]; holds: Hold[]; holdsError?: string | null; canHold: boolean; plannerName: string | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -287,6 +288,7 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
             totalBom={totalBom.filter(b => b.wo_id === bomWo)}
             whItemByPart={whItemByPart} totalsByItem={totalsByItem} heldByWoItem={heldByWoItem}
             onHold={canHold ? (itemId, woItemId) => setHoldFor({ itemId, woItemId }) : undefined}
+            plannerName={plannerName}
           />
         )}
 
@@ -440,16 +442,35 @@ export default function MaterialPlanningClient({ orders, items, bom, totalBom, w
 
 /* ─────────── تبويب قوائم المواد ─────────── */
 function BomView({
-  orders, bomWo, setBomWo, search, woItems, bom, totalBom, whItemByPart, totalsByItem, heldByWoItem, onHold,
+  orders, bomWo, setBomWo, search, woItems, bom, totalBom, whItemByPart, totalsByItem, heldByWoItem, onHold, plannerName,
 }: {
   orders: Order[]; bomWo: number | null; setBomWo: (id: number | null) => void; search: string;
   woItems: WoItem[]; bom: BomLine[]; totalBom: TotalBomLine[];
   whItemByPart: Map<string, WhItem>; totalsByItem: Map<number, { available: number }>;
   heldByWoItem: Map<number, number>; onHold?: (itemId: number, woItemId: number | null) => void;
+  plannerName: string | null;
 }) {
+  const toast = useToast();
   const [itemFilter, setItemFilter] = useState<string>("");
+  // السطور المختارة لطلب الشراء: "t<id>" من الإجمالي و "b<id>" من مواد البنود، والقيمة = الكمية المطلوبة
+  const [sel, setSel] = useState<Record<string, string>>({});
+  const [creating, setCreating] = useState(false);
   const match = (l: { description: string; part_no: string | null }) =>
     !search || norm(l.description).includes(search) || norm(l.part_no).includes(search);
+  // نفس المادة في الإجمالي وفي البنود: برقم القطعة، ولو مفيش فبالوصف
+  const matKey = (l: { description: string; part_no: string | null }) => norm(l.part_no) || `d:${norm(l.description)}`;
+
+  // المواد المختارة من الإجمالي بتغطي نفس المادة في قوائم البنود (ماتتحسبش مرتين)
+  const totalKeys = new Set(totalBom.filter(l => sel[`t${l.id}`] !== undefined).map(matKey));
+  const isCovered = (l: BomLine) => totalKeys.has(matKey(l));
+
+  const toggle = (key: string, qty: number, on: boolean) =>
+    setSel(prev => {
+      const next = { ...prev };
+      if (on) next[key] = String(qty); else delete next[key];
+      return next;
+    });
+  const setQty = (key: string, v: string) => setSel(prev => ({ ...prev, [key]: v }));
 
   // مطابقة سطر المواد بصنف في المخزن (برقم القطعة) ومتاحه
   const stockCell = (partNo: string | null, woItemId: number | null) => {
@@ -470,6 +491,18 @@ function BomView({
     );
   };
 
+  // خانة الكمية المطلوبة للسطر المختار
+  const qtyCell = (key: string, unit: string | null) => sel[key] === undefined ? (
+    <span className="text-xs text-subtext">—</span>
+  ) : (
+    <div className="flex items-center gap-1">
+      <input type="number" inputMode="decimal" min="0" step="any" value={sel[key]}
+        onChange={e => setQty(key, e.target.value)} aria-label="الكمية المطلوبة"
+        className="eg-input eg-input-sm w-20 tabular-nums" />
+      <span className="text-xs text-subtext">{unit}</span>
+    </div>
+  );
+
   const lines = bom.filter(l => match(l) && (!itemFilter || String(l.work_order_item_id) === itemFilter));
   const totalLines = totalBom.filter(match);
   const byItem = new Map<number | null, BomLine[]>();
@@ -479,10 +512,70 @@ function BomView({
     return it ? `البند ${it.item_no} — ${it.description} (الكمية ${fmt(it.qty)})` : "بدون بند";
   };
 
+  // سطور طلب الشراء: المختار من الإجمالي، وبعده المختار من البنود (مجمّع بالمادة) لو مش متغطي من الإجمالي
+  const selectedTotal = totalBom.filter(l => sel[`t${l.id}`] !== undefined);
+  const selectedItemized = bom.filter(l => sel[`b${l.id}`] !== undefined && !isCovered(l));
+  const reqCount = selectedTotal.length + new Set(selectedItemized.map(matKey)).size;
+
+  const createRequest = async () => {
+    const wo = orders.find(o => o.id === bomWo);
+    if (!wo || reqCount === 0 || creating) return;
+    const reqLines: RequisitionLine[] = selectedTotal.map(l => ({
+      description: l.description, partNo: l.part_no, unit: l.unit, qty: Number(sel[`t${l.id}`]),
+    }));
+    const grouped = new Map<string, RequisitionLine>();
+    selectedItemized.forEach(l => {
+      const k = matKey(l);
+      const prev = grouped.get(k);
+      const q = Number(sel[`b${l.id}`]);
+      if (prev) prev.qty += q;
+      else grouped.set(k, { description: l.description, partNo: l.part_no, unit: l.unit, qty: q });
+    });
+    reqLines.push(...Array.from(grouped.values()));
+    if (reqLines.some(l => !(l.qty > 0))) { toast.error("أدخل كمية أكبر من صفر لكل سطر مختار"); return; }
+
+    // تاريخ التوريد المطلوب: أقرب تسليم متوقع للبنود المعنية (كل بنود الأمر لو فيه اختيار من الإجمالي)
+    const itemIds = new Set(selectedItemized.map(l => l.work_order_item_id));
+    const dates = woItems
+      .filter(i => selectedTotal.length > 0 || itemIds.has(i.id))
+      .map(i => i.expected_delivery).filter((d): d is string => !!d).sort();
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const stamp = `${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}`;
+
+    setCreating(true);
+    try {
+      // exceljs تقيلة، فبتتحمّل بس لما الزرار يتداس
+      const { downloadRequisition } = await import("@/lib/internal-requisition");
+      await downloadRequisition({
+        serial: `IR-${wo.wo_number}-${stamp}`,
+        issuanceDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+        deliveryDate: dates[0] ?? null,
+        supplier: null,
+        workOrder: [wo.wo_number, wo.project_name || wo.client_name].filter(Boolean).join(" — "),
+        planner: plannerName,
+        lines: reqLines,
+      });
+      toast.success(`تم إنشاء طلب الشراء (${reqLines.length} سطر)`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+    setCreating(false);
+  };
+
+  // اختيار كل السطور الظاهرة في جدول
+  const allChecked = (keys: string[]) => keys.length > 0 && keys.every(k => sel[k] !== undefined);
+  const toggleAll = (rows: { key: string; qty: number }[], on: boolean) =>
+    setSel(prev => {
+      const next = { ...prev };
+      rows.forEach(r => { if (on) next[r.key] = next[r.key] ?? String(r.qty); else delete next[r.key]; });
+      return next;
+    });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <select value={bomWo ?? ""} onChange={e => { setBomWo(e.target.value ? Number(e.target.value) : null); setItemFilter(""); }}
+        <select value={bomWo ?? ""} onChange={e => { setBomWo(e.target.value ? Number(e.target.value) : null); setItemFilter(""); setSel({}); }}
           aria-label="أمر العمل" className="eg-select w-auto max-w-full">
           <option value="">اختر أمر العمل</option>
           {orders.map(o => <option key={o.id} value={o.id}>{[o.wo_number, o.client_name, o.project_name].filter(Boolean).join(" — ")}</option>)}
@@ -493,6 +586,12 @@ function BomView({
             {woItems.map(i => <option key={i.id} value={i.id}>البند {i.item_no} — {i.description}</option>)}
           </select>
         )}
+        <button type="button" onClick={createRequest} disabled={!bomWo || reqCount === 0 || creating}
+          className="eg-btn-primary ms-auto">
+          {creating ? <Spinner className="size-3.5" /> : <FileSpreadsheet className="size-3.5" />}
+          إنشاء طلب شراء
+          {reqCount > 0 && <span className="tabular-nums">({reqCount})</span>}
+        </button>
       </div>
 
       {!bomWo ? (
@@ -507,24 +606,38 @@ function BomView({
             {totalLines.length === 0 ? (
               <p className="px-4 py-3 text-xs text-subtext">لا توجد قائمة مواد إجمالية لهذا الأمر</p>
             ) : (
-              <table className="eg-table min-w-[760px]">
+              <table className="eg-table min-w-[880px]">
                 <thead>
                   <tr>
+                    <th className="w-10">
+                      <input type="checkbox" aria-label="اختيار كل سطور الإجمالي"
+                        checked={allChecked(totalLines.map(l => `t${l.id}`))}
+                        onChange={e => toggleAll(totalLines.map(l => ({ key: `t${l.id}`, qty: l.qty })), e.target.checked)} />
+                    </th>
                     <th className="w-12">م</th><th>الوصف</th><th className="w-32">رقم القطعة</th>
-                    <th className="w-24 text-center">الكمية</th><th>ملاحظات</th><th className="w-40 text-end">المتاح في المخزن</th>
+                    <th className="w-24 text-center">الكمية</th><th className="w-32">المطلوب</th>
+                    <th>ملاحظات</th><th className="w-40 text-end">المتاح في المخزن</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {totalLines.map(l => (
-                    <tr key={l.id}>
-                      <td className="tabular-nums">{l.s_no ?? "—"}</td>
-                      <td>{l.description}</td>
-                      <td className="font-mono text-xs">{l.part_no || "—"}</td>
-                      <td className="text-center tabular-nums">{fmt(l.qty)} <span className="text-xs text-subtext">{l.unit}</span></td>
-                      <td className="text-xs">{l.remark || "—"}</td>
-                      <td>{stockCell(l.part_no, null)}</td>
-                    </tr>
-                  ))}
+                  {totalLines.map(l => {
+                    const key = `t${l.id}`;
+                    return (
+                      <tr key={l.id} className={cn(sel[key] !== undefined && "bg-accent/[0.06]")}>
+                        <td>
+                          <input type="checkbox" checked={sel[key] !== undefined} aria-label={`اختيار ${l.description}`}
+                            onChange={e => toggle(key, l.qty, e.target.checked)} />
+                        </td>
+                        <td className="tabular-nums">{l.s_no ?? "—"}</td>
+                        <td>{l.description}</td>
+                        <td className="font-mono text-xs">{l.part_no || "—"}</td>
+                        <td className="text-center tabular-nums">{fmt(l.qty)} <span className="text-xs text-subtext">{l.unit}</span></td>
+                        <td>{qtyCell(key, l.unit)}</td>
+                        <td className="text-xs">{l.remark || "—"}</td>
+                        <td>{stockCell(l.part_no, null)}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -533,38 +646,58 @@ function BomView({
           {/* مواد الأقسام لكل بند */}
           {byItem.size === 0 ? (
             <div className="eg-card"><EmptyState icon={ListTree} message="لا توجد مواد أقسام لهذا الأمر" /></div>
-          ) : Array.from(byItem.entries()).map(([itemId, list]) => (
-            <section key={itemId ?? "none"} className="eg-card !p-0 overflow-x-auto">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
-                <span className="text-sm font-semibold text-text">{itemLabel(itemId)}</span>
-                {itemId && heldByWoItem.get(itemId) ? (
-                  <span className="text-xs text-subtext">محجوز له: <span className="tabular-nums">{fmt(heldByWoItem.get(itemId)!)}</span></span>
-                ) : null}
-              </div>
-              <table className="eg-table min-w-[820px]">
-                <thead>
-                  <tr>
-                    <th className="w-12">م</th><th>الوصف</th><th className="w-32">رقم القطعة</th><th className="w-28">القسم</th>
-                    <th className="w-24 text-center">الكمية</th><th className="w-24 text-center">المصروف</th>
-                    <th className="w-40 text-end">المتاح في المخزن</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map(l => (
-                    <tr key={l.id}>
-                      <td className="tabular-nums">{l.s_no ?? "—"}</td>
-                      <td>{l.description}{l.remark && <p className="text-[11px] text-subtext">{l.remark}</p>}</td>
-                      <td className="font-mono text-xs">{l.part_no || "—"}</td>
-                      <td className="text-xs">{l.department || "—"}</td>
-                      <td className="text-center tabular-nums">{fmt(l.qty)} <span className="text-xs text-subtext">{l.unit}</span></td>
-                      <td className="text-center tabular-nums">{fmt(l.qty_dispensed)}</td>
-                      <td>{stockCell(l.part_no, l.work_order_item_id)}</td>
+          ) : Array.from(byItem.entries()).map(([itemId, list]) => {
+            const free = list.filter(l => !isCovered(l));
+            return (
+              <section key={itemId ?? "none"} className="eg-card !p-0 overflow-x-auto">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-2.5">
+                  <span className="text-sm font-semibold text-text">{itemLabel(itemId)}</span>
+                  {itemId && heldByWoItem.get(itemId) ? (
+                    <span className="text-xs text-subtext">محجوز له: <span className="tabular-nums">{fmt(heldByWoItem.get(itemId)!)}</span></span>
+                  ) : null}
+                </div>
+                <table className="eg-table min-w-[940px]">
+                  <thead>
+                    <tr>
+                      <th className="w-10">
+                        <input type="checkbox" aria-label="اختيار كل سطور البند"
+                          checked={allChecked(free.map(l => `b${l.id}`))} disabled={free.length === 0}
+                          onChange={e => toggleAll(free.map(l => ({ key: `b${l.id}`, qty: l.qty })), e.target.checked)} />
+                      </th>
+                      <th className="w-12">م</th><th>الوصف</th><th className="w-32">رقم القطعة</th><th className="w-28">القسم</th>
+                      <th className="w-24 text-center">الكمية</th><th className="w-24 text-center">المصروف</th>
+                      <th className="w-32">المطلوب</th><th className="w-40 text-end">المتاح في المخزن</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          ))}
+                  </thead>
+                  <tbody>
+                    {list.map(l => {
+                      const key = `b${l.id}`;
+                      const covered = isCovered(l);
+                      const on = covered || sel[key] !== undefined;
+                      return (
+                        <tr key={l.id} className={cn(on && "bg-accent/[0.06]")}>
+                          <td>
+                            <input type="checkbox" checked={on} disabled={covered}
+                              title={covered ? "مختارة من قائمة المواد الإجمالية" : undefined}
+                              aria-label={`اختيار ${l.description}`}
+                              onChange={e => toggle(key, l.qty, e.target.checked)} />
+                          </td>
+                          <td className="tabular-nums">{l.s_no ?? "—"}</td>
+                          <td>{l.description}{l.remark && <p className="text-[11px] text-subtext">{l.remark}</p>}</td>
+                          <td className="font-mono text-xs">{l.part_no || "—"}</td>
+                          <td className="text-xs">{l.department || "—"}</td>
+                          <td className="text-center tabular-nums">{fmt(l.qty)} <span className="text-xs text-subtext">{l.unit}</span></td>
+                          <td className="text-center tabular-nums">{fmt(l.qty_dispensed)}</td>
+                          <td>{covered ? <span className="text-xs text-accent">من الإجمالي</span> : qtyCell(key, l.unit)}</td>
+                          <td>{stockCell(l.part_no, l.work_order_item_id)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+            );
+          })}
         </>
       )}
     </div>

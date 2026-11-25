@@ -25,6 +25,10 @@ export default async function MaterialPlanningPage() {
 
   // الحجوزات لو جدولها مش موجود (051 ماتشغلش) الصفحة تفضل شغالة وتعرض تنبيه
   let holdsError: string | null = null;
+  // اسم مخطط المواد بيتكتب في خانة التوقيع في نموذج طلب الشراء
+  const { data: me } = await sb.from("app_users").select("full_name").eq("id", user.id).maybeSingle();
+  const plannerName = me?.full_name ?? user.user_metadata?.full_name ?? null;
+
   const [orders, items, bom, totalBom, whItems, balances, holds] = await Promise.all([
     fetchAll<any>((f, t) => sb.from("work_orders")
       .select("id, wo_number, client_name, project_name, description")
@@ -67,6 +71,7 @@ export default async function MaterialPlanningPage() {
         holds={holds.map(h => ({ ...h, qty: Number(h.qty) }))}
         holdsError={holdsError}
         canHold={canHold}
+        plannerName={plannerName}
       />
     </AppShell>
   );
