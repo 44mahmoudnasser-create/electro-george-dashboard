@@ -5,13 +5,14 @@ import { loadWhPerms } from "@/lib/warehouse/perms.server";
 import { encryptValue } from "@/lib/warehouse/secure";
 
 // الأعمدة اللي بترجع للواجهة (السعر مش منها أبداً)
-const COLS = "id, code, name, name_en, part_no, unit, min_qty, status, category_id, manufacturing_id";
+const COLS = "id, code, name, name_en, brand, part_no, unit, min_qty, status, category_id, manufacturing_id";
 
 type Body = {
   id?: number;
   code: string;
   name: string;
   name_en?: string | null;
+  brand?: string | null;
   part_no?: string | null;
   unit: string;
   min_qty: number;
@@ -38,6 +39,7 @@ function fields(b: Body) {
     code: b.code.trim().toUpperCase(),
     name: b.name.trim(),
     name_en: b.name_en?.trim() || null,
+    brand: b.brand?.trim() || null,
     part_no: b.part_no?.trim() || null,
     unit: b.unit,
     min_qty: Number(b.min_qty) || 0,

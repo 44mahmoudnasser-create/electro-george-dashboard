@@ -12,7 +12,7 @@ import { Boxes, Plus, Save, Pencil, Search, Eye, Lock, Plus as PlusIcon } from "
 
 export type WhList = { id: number; name: string };
 export type WhItem = {
-  id: number; code: string; name: string; name_en: string | null; part_no: string | null;
+  id: number; code: string; name: string; name_en: string | null; brand: string | null; part_no: string | null;
   unit: string; min_qty: number;
   status: "ACTIVE" | "INACTIVE"; category_id: number | null; manufacturing_id: number | null;
   category: { name: string } | null; manufacturing: { name: string } | null;
@@ -32,12 +32,12 @@ const quarterOf = (iso: string | null) => {
 };
 
 type Form = {
-  id: number | null; code: string; name: string; name_en: string; part_no: string; unit: string;
+  id: number | null; code: string; name: string; name_en: string; brand: string; part_no: string; unit: string;
   category_id: string; manufacturing_id: string; min_qty: string;
   status: WhItem["status"]; unit_price: string;
 };
 const emptyForm = (): Form => ({
-  id: null, code: "", name: "", name_en: "", part_no: "", unit: "عدد", category_id: "", manufacturing_id: "",
+  id: null, code: "", name: "", name_en: "", brand: "", part_no: "", unit: "عدد", category_id: "", manufacturing_id: "",
   min_qty: "0", status: "ACTIVE", unit_price: "",
 });
 
@@ -80,7 +80,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
   const openNew = () => { setForm(emptyForm()); setError(""); setOpen(true); };
   const openEdit = (it: WhItem) => {
     setForm({
-      id: it.id, code: it.code, name: it.name, name_en: it.name_en ?? "", part_no: it.part_no ?? "",
+      id: it.id, code: it.code, name: it.name, name_en: it.name_en ?? "", brand: it.brand ?? "", part_no: it.part_no ?? "",
       unit: it.unit, category_id: it.category_id ? String(it.category_id) : "",
       manufacturing_id: it.manufacturing_id ? String(it.manufacturing_id) : "",
       min_qty: String(it.min_qty),
@@ -113,7 +113,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
     setSaving(true); setError("");
     const body = {
       id: form.id ?? undefined,
-      code: form.code, name: form.name, name_en: form.name_en || null, part_no: form.part_no || null,
+      code: form.code, name: form.name, name_en: form.name_en || null, brand: form.brand.trim() || null, part_no: form.part_no || null,
       unit: form.unit, min_qty: Number(form.min_qty) || 0,
       status: form.status,
       category_id: form.category_id ? Number(form.category_id) : null,
@@ -192,11 +192,11 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
-            <table className="eg-table min-w-[900px]">
+            <table className="eg-table min-w-[1000px]">
               <thead>
                 <tr>
                   <th className="w-28">bazar code</th><th className="w-28">part number</th>
-                  <th>Arabic description</th><th>English description</th><th className="w-24">unit</th>
+                  <th>Arabic description</th><th>English description</th><th className="w-32">Brand</th><th className="w-24">unit</th>
                   <th className="w-32">unitPrice</th><th className="w-32">Receiving date</th>
                   <th className="w-28">Purchase Age</th><th className="w-24">Quarter</th>
                   {canManage && <th className="w-16"><span className="sr-only">إجراءات</span></th>}
@@ -209,6 +209,7 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
                     <td className="font-mono text-xs">{it.part_no ?? "—"}</td>
                     <td>{it.name}</td>
                     <td className="text-subtext">{it.name_en ?? "—"}</td>
+                    <td className="text-subtext">{it.brand ?? "—"}</td>
                     <td>{it.unit}</td>
                     <td>
                       {canViewPrices ? (
@@ -248,6 +249,9 @@ export default function ItemsClient({ initialItems, categories, manufacturing, c
             </Field>
             <Field label="الاسم الإنجليزي">
               <input value={form.name_en} onChange={e => setForm(f => ({ ...f, name_en: e.target.value }))} className="eg-input" dir="ltr" />
+            </Field>
+            <Field label="الماركة">
+              <input value={form.brand} onChange={e => setForm(f => ({ ...f, brand: e.target.value }))} className="eg-input" />
             </Field>
             <Field label="رقم القطعة">
               <input value={form.part_no} onChange={e => setForm(f => ({ ...f, part_no: e.target.value }))} className="eg-input" dir="ltr" />
