@@ -12,7 +12,7 @@ export type WhBalance = {
   qty_on_hand: number;
   qty_reserved: number;
   qty_available: number;
-  item: { code: string; name: string; name_en?: string | null; brand?: string | null; unit: string; min_qty: number } | null;
+  item: { code: string; name: string; unit: string; min_qty: number } | null;
   location: { code: string; name: string } | null;
 };
 
@@ -62,10 +62,10 @@ export default function InventoryClient({ rows, locations }: {
           </div>
         ) : (
           <div className="eg-card !p-0 overflow-x-auto">
-            <table className="eg-table min-w-[880px]">
+            <table className="eg-table min-w-[760px]">
               <thead>
                 <tr>
-                  <th className="w-32">الكود</th><th>الصنف</th><th className="w-36">الماركة</th><th className="w-28">الموقع</th>
+                  <th className="w-32">الكود</th><th>الصنف</th><th className="w-28">الموقع</th>
                   <th className="w-24">الكمية</th><th className="w-24">المحجوز</th><th className="w-24">المتاح</th>
                 </tr>
               </thead>
@@ -76,7 +76,6 @@ export default function InventoryClient({ rows, locations }: {
                     <tr key={r.id}>
                       <td className="font-mono text-xs">{r.item?.code ?? "—"}</td>
                       <td>{itemName(r.item)}</td>
-                      <td className="text-subtext">{r.item?.brand?.trim() || "—"}</td>
                       <td className="font-mono text-xs">{r.location?.code ?? "—"}</td>
                       <td className="tabular-nums">{r.qty_on_hand} {r.item?.unit}</td>
                       <td className="tabular-nums text-subtext">{r.qty_reserved}</td>
