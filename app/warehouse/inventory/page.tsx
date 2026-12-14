@@ -19,7 +19,7 @@ export default async function WarehouseInventoryPage() {
   const balances = await fetchAll<any>((from, to) =>
     supabase
       .from("wh_inventory")
-      .select("id, qty_on_hand, qty_reserved, qty_available, item:wh_items(code, name, name_en, unit, min_qty), location:wh_locations(code, name)")
+      .select("id, qty_on_hand, qty_reserved, qty_available, item:wh_items(code, name, name_en, brand, unit, min_qty), location:wh_locations(code, name)")
       .order("id", { ascending: true })
       .range(from, to));
 
