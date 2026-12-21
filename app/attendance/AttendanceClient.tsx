@@ -352,7 +352,7 @@ export default function AttendanceClient({
           : `تعديل حضور — ${date}`,
         body: `${notifyLines.length} تعديل`,
         details: notifyDetails,
-        url: newPendingCount > 0 ? "/overtime" : "/attendance",
+        url: newPendingCount > 0 ? `/overtime?date=${date}` : "/attendance",
         email: false,   // الإيميل بيتبعت مرة واحدة 4 العصر، مش مع كل تعديل
       }),
     }).catch(() => {});
