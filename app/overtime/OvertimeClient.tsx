@@ -73,7 +73,8 @@ export default function OvertimeClient({
   const [loading, setLoading] = useState(true);
   const [removed, setRemoved] = useState<number[]>([]);
   const [added, setAdded] = useState<number[]>([]);
-  const [addPick, setAddPick] = useState("");
+  const [addQuery, setAddQuery] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingDays, setPendingDays] = useState(initialPendingDays);
   const [history, setHistory] = useState<HistoryRow[]>(initialHistory);
@@ -117,7 +118,7 @@ export default function OvertimeClient({
   };
 
   useEffect(() => {
-    setRemoved([]); setAdded([]); setAddPick("");
+    setRemoved([]); setAdded([]); setAddQuery("");
     loadDay(date);
     if (typeof window !== "undefined") window.history.replaceState(null, "", `/overtime?date=${date}`);
   }, [date]);
@@ -162,41 +163,51 @@ export default function OvertimeClient({
     return technicians.filter(t => !busy.has(t.id) && (t.department ?? "").toLowerCase() !== RESIGNED);
   }, [entries, technicians]);
 
+  // قائمة اليوم مجمعة بالقسم
   const groups = useMemo(() => {
-    const keyOf = view === "route" ? routeOf : deptOf;
     const map = new Map<string, Entry[]>();
     entries.forEach(e => {
-      const k = keyOf(e.tech_id);
+      const k = deptOf(e.tech_id);
       if (!map.has(k)) map.set(k, []);
       map.get(k)!.push(e);
     });
-    const last = view === "route" ? NO_ROUTE : NO_DEPT;
     return Array.from(map, ([key, list]) => ({
       key,
-      title: view === "route" ? key : deptName(key),
+      title: deptName(key),
       list: list.sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || nameOf(a.tech_id).localeCompare(nameOf(b.tech_id), "ar")),
-    })).sort((a, b) => (a.key === last ? 1 : b.key === last ? -1 : a.title.localeCompare(b.title, "ar")));
-  }, [entries, view, techById, routeLabel]);
+    })).sort((a, b) => (a.key === NO_DEPT ? 1 : b.key === NO_DEPT ? -1 : a.title.localeCompare(b.title, "ar")));
+  }, [entries, techById]);
 
-  const addOptions = useMemo(() => {
-    const keyOf = view === "route" ? routeOf : deptOf;
-    const map = new Map<string, Tech[]>();
-    addable.forEach(t => {
-      const k = keyOf(t.id);
-      if (!map.has(k)) map.set(k, []);
-      map.get(k)!.push(t);
+  // خطوط السير: عدد فنيين العمل الإضافي في كل خط (المعتمد + اللي هيتعتمد)
+  const routeSummary = useMemo(() => {
+    const map = new Map<string, { approved: number; waiting: number }>();
+    entries.forEach(e => {
+      if (e.state === "removed" || e.state === "rejected") return;
+      const k = routeOf(e.tech_id);
+      const s = map.get(k) ?? { approved: 0, waiting: 0 };
+      if (e.state === "approved") s.approved++; else s.waiting++;
+      map.set(k, s);
     });
-    return Array.from(map, ([key, list]) => ({ key, label: view === "route" ? key : deptName(key), list }))
-      .sort((a, b) => a.label.localeCompare(b.label, "ar"));
-  }, [addable, view, techById, routeLabel]);
+    return Array.from(map, ([route, s]) => ({ route, ...s, total: s.approved + s.waiting }))
+      .sort((a, b) => (a.route === NO_ROUTE ? 1 : b.route === NO_ROUTE ? -1 : b.total - a.total || a.route.localeCompare(b.route, "ar")));
+  }, [entries, techById, routeLabel]);
+
+  // البحث في إضافة فني: بالاسم أو القسم أو خط السير
+  const addMatches = useMemo(() => {
+    const q = normRoute(addQuery).toLowerCase();
+    const list = q
+      ? addable.filter(t => normRoute(`${t.name} ${deptName(t.department || NO_DEPT)} ${t.route ?? ""}`).toLowerCase().includes(q))
+      : addable;
+    return list.slice(0, 50);
+  }, [addable, addQuery]);
 
   const toggleRemove = (id: number) =>
     setRemoved(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
-  const addTech = () => {
-    const id = Number(addPick);
-    if (!id) return;
+  const addTech = (id: number) => {
     setAdded(p => (p.includes(id) ? p : [...p, id]));
-    setAddPick("");
+    setAddQuery("");
+    setAddOpen(false);
+    toast.success(`تمت إضافة ${nameOf(id)} — اضغط «اعتماد اليوم» للاعتماد`);
   };
 
   /* ─────────── اعتماد اليوم ─────────── */
@@ -321,25 +332,84 @@ export default function OvertimeClient({
               <StatPill label="سيُرفض" value={counts.removed} tone="danger" />
               <StatPill label="معتمد" value={counts.approved} tone="success" />
               <StatPill label="مرفوض" value={counts.rejected} tone="muted" />
-              <div className="ms-auto flex flex-wrap items-center gap-2">
-                <select value={addPick} onChange={e => setAddPick(e.target.value)} disabled={loading || saving}
-                  aria-label="إضافة فني" className="eg-select eg-input-sm w-64">
-                  <option value="">— إضافة فني للقائمة —</option>
-                  {addOptions.map(g => (
-                    <optgroup key={g.key} label={g.label}>
-                      {g.list.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                <button type="button" onClick={addTech} disabled={!addPick || loading || saving} className="eg-btn-ghost eg-btn-sm">
-                  <UserPlus className="size-3.5" />إضافة
-                </button>
+              {/* إضافة فني: بحث بالاسم أو القسم أو خط السير */}
+              <div className="relative ms-auto w-full sm:w-72">
+                <UserPlus className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtext" />
+                <input
+                  type="search"
+                  value={addQuery}
+                  disabled={loading || saving}
+                  onChange={e => { setAddQuery(e.target.value); setAddOpen(true); }}
+                  onFocus={() => setAddOpen(true)}
+                  onBlur={() => setTimeout(() => setAddOpen(false), 150)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && addMatches.length > 0) { e.preventDefault(); addTech(addMatches[0].id); }
+                    if (e.key === "Escape") setAddOpen(false);
+                  }}
+                  placeholder="إضافة فني: ابحث بالاسم أو القسم أو خط السير"
+                  aria-label="بحث لإضافة فني"
+                  role="combobox"
+                  aria-expanded={addOpen}
+                  className="eg-input eg-input-sm w-full ps-8"
+                />
+                {addOpen && (
+                  <div role="listbox"
+                    className="absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-y-auto rounded-lg border border-border bg-card shadow-lg">
+                    {addMatches.length === 0 ? (
+                      <div className="px-3 py-2 text-xs text-subtext">لا يوجد فني مطابق</div>
+                    ) : addMatches.map(t => (
+                      <button key={t.id} type="button" role="option" aria-selected={false}
+                        onMouseDown={e => { e.preventDefault(); addTech(t.id); }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-sm hover:bg-accent/10">
+                        <span className="truncate text-text">{t.name}</span>
+                        <span className="shrink-0 text-[11px] text-subtext">
+                          {[deptName(t.department || NO_DEPT), routeOf(t.id) !== NO_ROUTE ? routeOf(t.id) : null].filter(Boolean).join(" · ")}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             {loading ? (
               <div className="eg-card space-y-2">
                 {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-8 w-full" />)}
+              </div>
+            ) : view === "route" ? (
+              <div className="eg-card overflow-hidden !p-0">
+                {routeSummary.length === 0 ? (
+                  <EmptyState icon={MapPin} message="لا يوجد عمل إضافي في هذا اليوم" />
+                ) : (
+                  <table className="eg-table eg-table-compact">
+                    <thead>
+                      <tr>
+                        <th>خط السير</th>
+                        <th className="w-32 text-center">عدد الفنيين</th>
+                        <th className="w-28 text-center">معتمد</th>
+                        <th className="w-32 text-center">بانتظار الاعتماد</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {routeSummary.map(r => (
+                        <tr key={r.route}>
+                          <td className="font-medium text-text">
+                            <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5 text-subtext" />{r.route}</span>
+                          </td>
+                          <td className="text-center text-base font-bold tabular-nums text-text">{r.total}</td>
+                          <td className="text-center tabular-nums text-success">{r.approved || "—"}</td>
+                          <td className="text-center tabular-nums text-warning">{r.waiting || "—"}</td>
+                        </tr>
+                      ))}
+                      <tr className="border-t-2 border-border bg-accent/5 font-semibold">
+                        <td>الإجمالي ({routeSummary.length} خط)</td>
+                        <td className="text-center tabular-nums">{routeSummary.reduce((s, r) => s + r.total, 0)}</td>
+                        <td className="text-center tabular-nums text-success">{routeSummary.reduce((s, r) => s + r.approved, 0)}</td>
+                        <td className="text-center tabular-nums text-warning">{routeSummary.reduce((s, r) => s + r.waiting, 0)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
               </div>
             ) : entries.length === 0 ? (
               <div className="eg-card">
@@ -351,7 +421,7 @@ export default function OvertimeClient({
               return (
                 <div key={g.key} className="eg-card overflow-hidden !p-0">
                   <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3">
-                    {view === "route" ? <MapPin className="size-4 text-subtext" /> : <Building2 className="size-4 text-subtext" />}
+                    <Building2 className="size-4 text-subtext" />
                     <h2 className="text-sm font-semibold text-text">{g.title}</h2>
                     <span className="text-xs text-subtext">{g.list.length} فني{waiting ? ` · ${waiting} للاعتماد` : ""}</span>
                   </div>
@@ -360,7 +430,7 @@ export default function OvertimeClient({
                       <thead>
                         <tr>
                           <th>الفني</th>
-                          <th>{view === "route" ? "القسم" : "خط السير"}</th>
+                          <th>خط السير</th>
                           <th className="w-36">الحالة</th>
                           <th className="w-28 text-center">إجراء</th>
                         </tr>
@@ -381,7 +451,7 @@ export default function OvertimeClient({
                                 <div className={cn("font-medium text-text", e.state === "removed" && "line-through opacity-60")}>{nameOf(e.tech_id)}</div>
                                 {by && <div className="text-[11px] text-subtext">{e.state === "approved" || e.state === "rejected" ? "قرار" : "طلب"}: {by}</div>}
                               </td>
-                              <td className="text-xs text-subtext">{view === "route" ? deptName(deptOf(e.tech_id)) : routeOf(e.tech_id)}</td>
+                              <td className="text-xs text-subtext">{routeOf(e.tech_id)}</td>
                               <td><Badge label={b.label} tone={b.tone} /></td>
                               <td className="text-center">
                                 {(e.state === "pending" || e.state === "removed") && (
