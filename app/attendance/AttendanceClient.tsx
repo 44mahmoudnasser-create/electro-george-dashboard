@@ -216,6 +216,44 @@ export default function AttendanceClient({
     setSelectedDept(value);
   };
 
+  // قيود العمل الإضافي والبيات (والداتابيز بتتأكد كمان — 060):
+  // - الغائب مايتسجلوش عمل إضافي ولا بيات
+  // - مينفعش عمل إضافي وبيات لنفس الفني في نفس اليوم
+  const applyRow = (tech_id: number, patch: Partial<AttRow>) => {
+    const cur = rows.find(r => r.tech_id === tech_id);
+    if (!cur) return;
+    const saved0 = savedById.get(tech_id);
+    const lockedOt = !isManager && saved0?.otStatus === "approved" && cur.overtime;
+    const lockedBay = !isManager && saved0?.bayatStatus === "approved" && cur.bayat;
+    const name = techById.get(tech_id)?.name ?? "";
+    const next: Partial<AttRow> = { ...patch };
+
+    if (patch.status === "غياب") {
+      if (lockedOt || lockedBay) {
+        toast.error(`${name} عليه ${lockedOt ? "عمل إضافي" : "بيات"} معتمد — المدير بس يقدر يسجله غياب`);
+        return;
+      }
+      if (cur.overtime || cur.bayat) toast.info(`اتشال ${cur.overtime ? "العمل الإضافي" : "البيات"} عن ${name} لأنه غائب`);
+      next.overtime = false;
+      next.bayat = false;
+    }
+    if ((patch.overtime || patch.bayat) && cur.status === "غياب") {
+      toast.error(`${name} غائب — لا يمكن تسجيل عمل إضافي أو بيات للغائب`);
+      return;
+    }
+    if (patch.overtime && cur.bayat) {
+      if (lockedBay) { toast.error(`${name} عليه بيات معتمد في نفس اليوم`); return; }
+      next.bayat = false;
+      toast.info(`اتشال البيات عن ${name} — مينفعش عمل إضافي وبيات في نفس اليوم`);
+    }
+    if (patch.bayat && cur.overtime) {
+      if (lockedOt) { toast.error(`${name} عليه عمل إضافي معتمد في نفس اليوم`); return; }
+      next.overtime = false;
+      toast.info(`اتشال العمل الإضافي عن ${name} — مينفعش عمل إضافي وبيات في نفس اليوم`);
+    }
+    setRow(tech_id, next);
+  };
+
   const setRow = (tech_id: number, patch: Partial<AttRow>) =>
     setRows(prev => prev.map(r => r.tech_id === tech_id ? { ...r, ...patch } : r));
 
@@ -307,18 +345,29 @@ export default function AttendanceClient({
         .filter(r => r.permission === "—" && saved.get(r.tech_id)?.permission !== "—")
         .map(r => r.tech_id);
 
-      const ops: PromiseLike<{ error: { message: string } | null }>[] = [];
-      if (otRows.length) {
-        ops.push(supabase.from("overtime").upsert(otRows, { onConflict: "tech_id,date" }));
+      // الترتيب مهم علشان قيود الداتابيز (060): الأول نشيل العلامات ونسجل الحضور،
+      // وبعدين نسجل العلامات الجديدة (مثلاً: تحويل من عمل إضافي لبيات، أو من غياب لحاضر + عمل إضافي)
+      type Op = PromiseLike<{ error: { message: string } | null }>;
+      const runAll = async (list: Op[]) => {
+        const res = await Promise.all(list);
+        const bad = res.find(r => r.error);
+        if (bad?.error) throw new Error(bad.error.message);
+      };
+      const otClear = otRows.filter(r => !r.status), otSet = otRows.filter(r => r.status);
+      const bayClear = bayRows.filter(r => !r.status), baySet = bayRows.filter(r => r.status);
+      const first: Op[] = [];
+      if (otClear.length) first.push(supabase.from("overtime").upsert(otClear, { onConflict: "tech_id,date" }));
+      if (bayClear.length) first.push(supabase.from("bayat").upsert(bayClear, { onConflict: "tech_id,date" }));
+      if (attRows.length) first.push(supabase.from("attendance").upsert(attRows, { onConflict: "tech_id,date" }));
+      if (attDeleteIds.length) first.push(supabase.from("attendance").delete().in("tech_id", attDeleteIds).eq("date", date));
+      await runAll(first);
+
+      const ops: Op[] = [];
+      if (otSet.length) {
+        ops.push(supabase.from("overtime").upsert(otSet, { onConflict: "tech_id,date" }));
       }
-      if (bayRows.length) {
-        ops.push(supabase.from("bayat").upsert(bayRows, { onConflict: "tech_id,date" }));
-      }
-      if (attRows.length) {
-        ops.push(supabase.from("attendance").upsert(attRows, { onConflict: "tech_id,date" }));
-      }
-      if (attDeleteIds.length) {
-        ops.push(supabase.from("attendance").delete().in("tech_id", attDeleteIds).eq("date", date));
+      if (baySet.length) {
+        ops.push(supabase.from("bayat").upsert(baySet, { onConflict: "tech_id,date" }));
       }
       if (permUpserts.length) {
         ops.push(supabase.from("permissions").upsert(permUpserts, { onConflict: "tech_id,date" }));
@@ -346,9 +395,7 @@ export default function AttendanceClient({
           .eq("id", a.id!)
       ));
 
-      const results = await Promise.all(ops);
-      const failed = results.find(r => r.error);
-      if (failed?.error) throw new Error(failed.error.message);
+      await runAll(ops);
     } catch (e) {
       setSaving(false);
       toast.error((e as Error).message || "حدث خطأ أثناء الحفظ");
@@ -401,6 +448,7 @@ export default function AttendanceClient({
     const savedValue = kind === "overtime" ? savedRow?.overtime : savedRow?.bayat;
     const savedStatus = kind === "overtime" ? savedRow?.otStatus : savedRow?.bayatStatus;
     const locked = !isManager && savedStatus === "approved";
+    const absent = r.status === "غياب";
     const hint = savedValue !== value
       ? (value && !isManager ? { label: "يُرسل للاعتماد", tone: "warning" as const } : null)
       : savedStatus === "pending" ? { label: "بانتظار الاعتماد", tone: "warning" as const }
@@ -409,9 +457,9 @@ export default function AttendanceClient({
       : null;
     return (
       <div className="flex flex-col items-center gap-1">
-        <input type="checkbox" checked={value} disabled={locked}
-          onChange={e => setRow(r.tech_id, kind === "overtime" ? { overtime: e.target.checked } : { bayat: e.target.checked })}
-          title={locked ? `${label} معتمد — التعديل للمدير فقط` : undefined}
+        <input type="checkbox" checked={value} disabled={locked || (absent && !value)}
+          onChange={e => applyRow(r.tech_id, kind === "overtime" ? { overtime: e.target.checked } : { bayat: e.target.checked })}
+          title={locked ? `${label} معتمد — التعديل للمدير فقط` : absent ? "غائب — لا يمكن تسجيل عمل إضافي أو بيات" : undefined}
           aria-label={`${label} ${techName}`} className="align-middle" />
         {hint && <Badge label={hint.label} tone={hint.tone} dot={false} className="text-[10px]" />}
       </div>
@@ -702,7 +750,7 @@ export default function AttendanceClient({
                               )}
                             </td>
                             <td>
-                              <select value={r.status} onChange={e => setRow(r.tech_id, { status: e.target.value })}
+                              <select value={r.status} onChange={e => applyRow(r.tech_id, { status: e.target.value })}
                                 aria-label={`حضور ${tech.name}`}
                                 className={cn("eg-select eg-input-sm w-full",
                                   isAbsent && "!border-danger/50 !bg-danger/10 !text-danger")}>

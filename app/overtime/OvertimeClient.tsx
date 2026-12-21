@@ -84,6 +84,8 @@ export default function OvertimeClient({
   const [view, setView] = useState<View>("dept");
   const [date, setDate] = useState(initialDate);
   const [dayRows, setDayRows] = useState<DayRow[]>([]);
+  // فنيين مينفعش يتضافوا في اليوم ده (060): غائب، أو عليه النوع التاني (عمل إضافي ↔ بيات)
+  const [blocked, setBlocked] = useState<Map<number, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [removed, setRemoved] = useState<number[]>([]);
   const [added, setAdded] = useState<number[]>([]);
@@ -115,12 +117,23 @@ export default function OvertimeClient({
   /* ─────────── تحميل اليوم ─────────── */
   const loadDay = async (d: string) => {
     setLoading(true);
-    const { data, error } = await supabase.from(K.table)
-      .select("tech_id, status, requested_by, requested_at, decided_by, decided_at")
-      .eq("date", d)
-      .not("status", "is", null);
+    const other = kind === "bayat"
+      ? { table: "overtime", flag: "has_overtime", label: "عليه عمل إضافي" }
+      : { table: "bayat", flag: "has_bayat", label: "عليه بيات" };
+    const [{ data, error }, absent, otherRows] = await Promise.all([
+      supabase.from(K.table)
+        .select("tech_id, status, requested_by, requested_at, decided_by, decided_at")
+        .eq("date", d)
+        .not("status", "is", null),
+      supabase.from("attendance").select("tech_id").eq("date", d).eq("status", "غياب"),
+      supabase.from(other.table).select("tech_id").eq("date", d).or(`${other.flag}.eq.true,status.eq.pending`),
+    ]);
     setLoading(false);
     if (error) { toast.error(error.message); return; }
+    const b = new Map<number, string>();
+    (otherRows.data ?? []).forEach((r: any) => b.set(r.tech_id, other.label));
+    (absent.data ?? []).forEach((r: any) => b.set(r.tech_id, "غائب"));
+    setBlocked(b);
     setDayRows((data ?? []) as DayRow[]);
   };
 
@@ -239,6 +252,8 @@ export default function OvertimeClient({
   const toggleRemove = (id: number) =>
     setRemoved(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]));
   const addTech = (id: number) => {
+    const why = blocked.get(id);
+    if (why) { toast.error(`${nameOf(id)} ${why} في اليوم ده — مينفعش يتضاف`); return; }
     setAdded(p => (p.includes(id) ? p : [...p, id]));
     setAddQuery("");
     setAddOpen(false);
@@ -396,7 +411,10 @@ export default function OvertimeClient({
                   onFocus={() => setAddOpen(true)}
                   onBlur={() => setTimeout(() => setAddOpen(false), 150)}
                   onKeyDown={e => {
-                    if (e.key === "Enter" && addMatches.length > 0) { e.preventDefault(); addTech(addMatches[0].id); }
+                    if (e.key === "Enter") {
+                      const first = addMatches.find(t => !blocked.has(t.id));
+                      if (first) { e.preventDefault(); addTech(first.id); }
+                    }
                     if (e.key === "Escape") setAddOpen(false);
                   }}
                   placeholder="إضافة فني: ابحث بالاسم أو القسم أو خط السير"
@@ -412,9 +430,14 @@ export default function OvertimeClient({
                       <div className="px-3 py-2 text-xs text-subtext">لا يوجد فني مطابق</div>
                     ) : addMatches.map(t => (
                       <button key={t.id} type="button" role="option" aria-selected={false}
+                        aria-disabled={blocked.has(t.id)}
                         onMouseDown={e => { e.preventDefault(); addTech(t.id); }}
-                        className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-sm hover:bg-accent/10">
-                        <span className="truncate text-text">{t.name}</span>
+                        className={cn("flex w-full items-center justify-between gap-2 px-3 py-1.5 text-start text-sm",
+                          blocked.has(t.id) ? "cursor-not-allowed opacity-50" : "hover:bg-accent/10")}>
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-text">{t.name}</span>
+                          {blocked.has(t.id) && <Badge label={blocked.get(t.id)!} tone="danger" dot={false} className="text-[10px]" />}
+                        </span>
                         <span className="shrink-0 text-[11px] text-subtext">
                           {[deptName(t.department || NO_DEPT), routeOf(t.id) !== NO_ROUTE ? routeOf(t.id) : null].filter(Boolean).join(" · ")}
                         </span>
