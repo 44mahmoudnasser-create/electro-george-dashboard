@@ -109,7 +109,7 @@ export default function AttendanceClient({
         overtime: (ot.data ?? []) as any[],
         assignments: (asg.data ?? []) as any[],
       });
-      downloadBlob(blob, `كارت_ساعات_${cardFrom}_${cardTo}.docx`);
+      downloadBlob(blob, `كارت_ساعات_${cardFrom}_${cardTo}.xlsx`);
       setCardOpen(false);
     } catch (e) {
       toast.error((e as Error).message);
@@ -880,7 +880,7 @@ export default function AttendanceClient({
       </Modal>
 
       {/* ── كارت ساعات العمل الأسبوعية ── */}
-      <Modal open={cardOpen} onClose={() => setCardOpen(false)} title="كارت ساعات العمل" description="ورقة لكل مجموعة في ملف واحد" size="sm">
+      <Modal open={cardOpen} onClose={() => setCardOpen(false)} title="كارت ساعات العمل" description="ملف Excel: شيت لكل قسم، وجدول لكل مجموعة" size="sm">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Field label="من">

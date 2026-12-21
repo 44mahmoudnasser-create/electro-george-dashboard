@@ -1,5 +1,4 @@
-import PizZip from "pizzip";
-import Docxtemplater from "docxtemplater";
+import ExcelJS from "exceljs";
 import { deptLabel } from "@/lib/roles";
 
 // كارت ساعات العمل الأسبوعية: ورقة لكل مجموعة، وكل سطر = يوم + بند
@@ -183,14 +182,122 @@ export function computeWeeklyCard(input: CardInput) {
   return groups;
 }
 
+// ملف Excel: شيت لكل قسم، وجوه كل شيت جدول لكل مجموعة
 export async function buildWeeklyCard(input: CardInput): Promise<Blob> {
   const groups = computeWeeklyCard(input);
-  const res = await fetch("/templates/weekly-hours-card-template.docx");
-  if (!res.ok) throw new Error("تعذّر العثور على قالب البطاقة");
-  const doc = new Docxtemplater(new PizZip(await res.arrayBuffer()), { paragraphLoop: true, linebreaks: true });
-  doc.render({ groups });
-  return doc.getZip().generate({
-    type: "blob",
-    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "Electro George";
+
+  const thin = { style: "thin" as const, color: { argb: "FF9CA3AF" } };
+  const box = { top: thin, left: thin, bottom: thin, right: thin };
+  const HEADERS = ["اليوم", "أمر الشغل / البند", "الساعات", "إعادة العمل", "العمل الإضافي", "ملاحظات"];
+  const WIDTHS = [18, 22, 11, 12, 14, 48];
+
+  // الأقسام بنفس ترتيب الكارت
+  const depts: string[] = [];
+  groups.forEach(g => { if (!depts.includes(g.dept)) depts.push(g.dept); });
+  if (depts.length === 0) depts.push("بدون مجموعات");
+
+  const usedNames = new Set<string>();
+  const sheetName = (name: string) => {
+    let base = name.replace(/[\\/?*\[\]:]/g, " ").trim().slice(0, 28) || "قسم";
+    let n = base, k = 2;
+    while (usedNames.has(n)) n = `${base} ${k++}`;
+    usedNames.add(n);
+    return n;
+  };
+
+  depts.forEach(dept => {
+    const ws = wb.addWorksheet(sheetName(dept), {
+      views: [{ rightToLeft: true, state: "frozen", ySplit: 2 }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
+    });
+    ws.columns = WIDTHS.map(width => ({ width }));
+
+    // عنوان الشيت
+    ws.mergeCells(1, 1, 1, HEADERS.length);
+    const title = ws.getCell(1, 1);
+    title.value = `كارت ساعات العمل — ${dept}`;
+    title.font = { bold: true, size: 14, color: { argb: "FF1E3A8A" } };
+    title.alignment = { horizontal: "center", vertical: "middle" };
+    ws.getRow(1).height = 24;
+    ws.mergeCells(2, 1, 2, HEADERS.length);
+    const sub = ws.getCell(2, 1);
+    sub.value = `الفترة من ${fmtDM(input.from)} إلى ${fmtDM(input.to)}`;
+    sub.font = { size: 11, color: { argb: "FF4B5563" } };
+    sub.alignment = { horizontal: "center" };
+
+    let r = 4;
+    const deptGroups = groups.filter(g => g.dept === dept);
+    if (deptGroups.length === 0) {
+      ws.getCell(r, 1).value = "لا توجد مجموعات في هذا القسم";
+      return;
+    }
+
+    deptGroups.forEach(g => {
+      // رأس المجموعة
+      ws.mergeCells(r, 1, r, HEADERS.length);
+      const gh = ws.getCell(r, 1);
+      gh.value = `المجموعة: ${g.group}   ·   عدد الأفراد: ${g.members}   ·   الغائبين: ${g.absentPeople}   ·   ساعات الغياب: ${g.absentHours}`;
+      gh.font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
+      gh.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF2449B8" } };
+      gh.alignment = { horizontal: "right", vertical: "middle", indent: 1 };
+      ws.getRow(r).height = 22;
+      r++;
+
+      // رأس الجدول
+      HEADERS.forEach((h, c) => {
+        const cell = ws.getCell(r, c + 1);
+        cell.value = h;
+        cell.font = { bold: true };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE5E7EB" } };
+        cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+        cell.border = box;
+      });
+      r++;
+
+      // صفوف البيانات (من غير الصفوف الفاضية بتاعة فورم الـ Word)
+      g.rows.filter(row => row.day || row.woNo).forEach(row => {
+        const vals: (string | number | null)[] = [
+          row.day, row.woNo,
+          row.hours === "" ? null : Number(row.hours),
+          row.rework || null,
+          row.overtime === "" ? null : Number(row.overtime),
+          row.notes || null,
+        ];
+        vals.forEach((v, c) => {
+          const cell = ws.getCell(r, c + 1);
+          cell.value = v;
+          cell.border = box;
+          cell.alignment = { horizontal: c === 5 ? "right" : "center", vertical: "middle", wrapText: true };
+        });
+        r++;
+      });
+
+      // الإجمالي
+      const totals: (string | number | null)[] = ["الإجمالي", null, Number(g.totalHours), null, Number(g.totalOvertime), null];
+      totals.forEach((v, c) => {
+        const cell = ws.getCell(r, c + 1);
+        cell.value = v;
+        cell.font = { bold: true };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFEFF6FF" } };
+        cell.border = box;
+        cell.alignment = { horizontal: "center", vertical: "middle" };
+      });
+      r++;
+
+      if (g.notes) {
+        ws.mergeCells(r, 1, r, HEADERS.length);
+        const n = ws.getCell(r, 1);
+        n.value = g.notes;
+        n.font = { italic: true, color: { argb: "FFB91C1C" } };
+        n.alignment = { horizontal: "right", wrapText: true };
+        r++;
+      }
+      r++;   // سطر فاضي بين المجموعات
+    });
   });
+
+  const buf = await wb.xlsx.writeBuffer();
+  return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
