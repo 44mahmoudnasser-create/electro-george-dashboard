@@ -23,7 +23,8 @@ type DayRow = {
 };
 type HistoryRow = { tech_id: number; date: string; status: "approved" | "rejected"; decided_by: string | null; decided_at: string | null };
 // حالة الفني في اليوم بعد تعديلات المدير
-type EntryState = "pending" | "removed" | "added" | "approved" | "rejected";
+// revoked = معتمد والمدير شاله (هيتلغي اعتماده مع "اعتماد اليوم")
+type EntryState = "pending" | "removed" | "added" | "approved" | "revoked" | "rejected";
 type Entry = { tech_id: number; state: EntryState; row?: DayRow };
 type View = "dept" | "route" | "history";
 
@@ -50,11 +51,12 @@ const fmtTime = (ts: string | null) =>
 const STATE_BADGE: Record<EntryState, { label: string; tone: "warning" | "danger" | "success" | "accent" }> = {
   pending: { label: "طلب السكرتارية", tone: "warning" },
   removed: { label: "سيُرفض", tone: "danger" },
+  revoked: { label: "سيُلغى اعتماده", tone: "danger" },
   added: { label: "إضافة المدير", tone: "accent" },
   approved: { label: "معتمد", tone: "success" },
   rejected: { label: "مرفوض", tone: "danger" },
 };
-const STATE_ORDER: Record<EntryState, number> = { pending: 0, added: 1, removed: 2, approved: 3, rejected: 4 };
+const STATE_ORDER: Record<EntryState, number> = { pending: 0, added: 1, removed: 2, approved: 3, revoked: 4, rejected: 5 };
 
 export default function OvertimeClient({
   initialDate, pendingDays: initialPendingDays, initialHistory, technicians, userNames,
@@ -140,7 +142,9 @@ export default function OvertimeClient({
     const list: Entry[] = dayRows.map(r => ({
       tech_id: r.tech_id,
       row: r,
-      state: r.status === "pending" ? (removed.includes(r.tech_id) ? "removed" : "pending") : r.status,
+      state: r.status === "pending" ? (removed.includes(r.tech_id) ? "removed" : "pending")
+        : r.status === "approved" ? (removed.includes(r.tech_id) ? "revoked" : "approved")
+        : r.status,
     }));
     added.forEach(id => {
       const i = list.findIndex(e => e.tech_id === id);
@@ -152,10 +156,10 @@ export default function OvertimeClient({
 
   const counts = useMemo(() => {
     const c = (s: EntryState) => entries.filter(e => e.state === s).length;
-    return { pending: c("pending"), added: c("added"), removed: c("removed"), approved: c("approved"), rejected: c("rejected") };
+    return { pending: c("pending"), added: c("added"), removed: c("removed"), approved: c("approved"), revoked: c("revoked"), rejected: c("rejected") };
   }, [entries]);
   const toApprove = entries.filter(e => e.state === "pending" || e.state === "added").map(e => e.tech_id);
-  const toReject = entries.filter(e => e.state === "removed").map(e => e.tech_id);
+  const toReject = entries.filter(e => e.state === "removed" || e.state === "revoked").map(e => e.tech_id);
 
   // أي فني مش في القائمة (أو مرفوض) ينفع يتضاف — من غير المستقيلين
   const addable = useMemo(() => {
@@ -182,7 +186,7 @@ export default function OvertimeClient({
   const routeSummary = useMemo(() => {
     const map = new Map<string, { approved: number; waiting: number }>();
     entries.forEach(e => {
-      if (e.state === "removed" || e.state === "rejected") return;
+      if (e.state === "removed" || e.state === "revoked" || e.state === "rejected") return;
       const k = routeOf(e.tech_id);
       const s = map.get(k) ?? { approved: 0, waiting: 0 };
       if (e.state === "approved") s.approved++; else s.waiting++;
@@ -329,7 +333,7 @@ export default function OvertimeClient({
             <div className="eg-card flex flex-wrap items-center gap-2">
               <StatPill label="بانتظار الاعتماد" value={counts.pending} tone="warning" />
               <StatPill label="إضافة المدير" value={counts.added} tone="accent" />
-              <StatPill label="سيُرفض" value={counts.removed} tone="danger" />
+              <StatPill label="سيُرفض / يُلغى" value={counts.removed + counts.revoked} tone="danger" />
               <StatPill label="معتمد" value={counts.approved} tone="success" />
               <StatPill label="مرفوض" value={counts.rejected} tone="muted" />
               {/* إضافة فني: بحث بالاسم أو القسم أو خط السير */}
@@ -440,20 +444,27 @@ export default function OvertimeClient({
                           const b = STATE_BADGE[e.state];
                           const by = e.state === "pending" || e.state === "removed"
                             ? (e.row?.requested_by ? userNames[e.row.requested_by] : null)
-                            : (e.state === "approved" || e.state === "rejected") && e.row?.decided_by ? userNames[e.row.decided_by] : null;
+                            : (e.state === "approved" || e.state === "revoked" || e.state === "rejected") && e.row?.decided_by ? userNames[e.row.decided_by] : null;
                           return (
                             <tr key={e.tech_id} className={cn(
-                              e.state === "removed" && "bg-danger/[0.05]",
+                              (e.state === "removed" || e.state === "revoked") && "bg-danger/[0.05]",
                               e.state === "added" && "bg-accent/[0.05]",
                               e.state === "rejected" && "opacity-60",
                             )}>
                               <td>
-                                <div className={cn("font-medium text-text", e.state === "removed" && "line-through opacity-60")}>{nameOf(e.tech_id)}</div>
-                                {by && <div className="text-[11px] text-subtext">{e.state === "approved" || e.state === "rejected" ? "قرار" : "طلب"}: {by}</div>}
+                                <div className={cn("font-medium text-text", (e.state === "removed" || e.state === "revoked") && "line-through opacity-60")}>{nameOf(e.tech_id)}</div>
+                                {by && <div className="text-[11px] text-subtext">{e.state === "approved" || e.state === "revoked" || e.state === "rejected" ? "قرار" : "طلب"}: {by}</div>}
                               </td>
                               <td className="text-xs text-subtext">{routeOf(e.tech_id)}</td>
                               <td><Badge label={b.label} tone={b.tone} /></td>
                               <td className="text-center">
+                                {(e.state === "approved" || e.state === "revoked") && (
+                                  <button type="button" disabled={saving} onClick={() => toggleRemove(e.tech_id)}
+                                    title={e.state === "approved" ? "إلغاء الاعتماد (يتنفذ مع «اعتماد اليوم»)" : undefined}
+                                    className={e.state === "revoked" ? "eg-btn-ghost eg-btn-sm" : "eg-btn-subtle eg-btn-sm text-danger"}>
+                                    {e.state === "revoked" ? <><Undo2 className="size-3.5" />تراجع</> : <><X className="size-3.5" />إزالة</>}
+                                  </button>
+                                )}
                                 {(e.state === "pending" || e.state === "removed") && (
                                   <button type="button" disabled={saving} onClick={() => toggleRemove(e.tech_id)}
                                     className={e.state === "removed" ? "eg-btn-ghost eg-btn-sm" : "eg-btn-subtle eg-btn-sm text-danger"}>
