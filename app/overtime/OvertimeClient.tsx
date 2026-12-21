@@ -183,18 +183,37 @@ export default function OvertimeClient({
   }, [entries, techById]);
 
   // خطوط السير: عدد فنيين العمل الإضافي في كل خط (المعتمد + اللي هيتعتمد)
+  // (cancelled = اللي اتشالوا وهيترفضوا مع "اعتماد اليوم"، زي إلغاء خط سير كامل)
   const routeSummary = useMemo(() => {
-    const map = new Map<string, { approved: number; waiting: number }>();
+    const map = new Map<string, { approved: number; waiting: number; cancelled: number; ids: number[]; addedIds: number[] }>();
     entries.forEach(e => {
-      if (e.state === "removed" || e.state === "revoked" || e.state === "rejected") return;
+      if (e.state === "rejected") return;
       const k = routeOf(e.tech_id);
-      const s = map.get(k) ?? { approved: 0, waiting: 0 };
-      if (e.state === "approved") s.approved++; else s.waiting++;
+      const s = map.get(k) ?? { approved: 0, waiting: 0, cancelled: 0, ids: [], addedIds: [] };
+      if (e.state === "approved") s.approved++;
+      else if (e.state === "removed" || e.state === "revoked") s.cancelled++;
+      else s.waiting++;
+      if (e.state === "added") s.addedIds.push(e.tech_id); else s.ids.push(e.tech_id);
       map.set(k, s);
     });
     return Array.from(map, ([route, s]) => ({ route, ...s, total: s.approved + s.waiting }))
       .sort((a, b) => (a.route === NO_ROUTE ? 1 : b.route === NO_ROUTE ? -1 : b.total - a.total || a.route.localeCompare(b.route, "ar")));
   }, [entries, techById, routeLabel]);
+
+  // إلغاء خط سير كامل: كل فنيين الخط (طلبات ومعتمدين) بيتشالوا، والإضافات بتتلغي
+  const cancelRoute = async (r: (typeof routeSummary)[number]) => {
+    const ok = await confirm({
+      title: `إلغاء خط السير: ${r.route}`,
+      message: `هيتشال ${r.total} فني من العمل الإضافي في ${fmtDate(date)}. الإلغاء بيتنفذ لما تضغط «اعتماد اليوم».`,
+      confirmText: "إلغاء الخط",
+      tone: "danger",
+    });
+    if (!ok) return;
+    setRemoved(p => Array.from(new Set([...p, ...r.ids])));
+    setAdded(p => p.filter(id => !r.addedIds.includes(id)));
+  };
+  const restoreRoute = (r: (typeof routeSummary)[number]) =>
+    setRemoved(p => p.filter(id => !r.ids.includes(id)));
 
   // البحث في إضافة فني: بالاسم أو القسم أو خط السير
   const addMatches = useMemo(() => {
@@ -392,24 +411,45 @@ export default function OvertimeClient({
                         <th className="w-32 text-center">عدد الفنيين</th>
                         <th className="w-28 text-center">معتمد</th>
                         <th className="w-32 text-center">بانتظار الاعتماد</th>
+                        <th className="w-36 text-center">إجراء</th>
                       </tr>
                     </thead>
                     <tbody>
                       {routeSummary.map(r => (
-                        <tr key={r.route}>
+                        <tr key={r.route} className={cn(r.total === 0 && "bg-danger/[0.05]")}>
                           <td className="font-medium text-text">
-                            <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5 text-subtext" />{r.route}</span>
+                            <span className={cn("inline-flex items-center gap-1.5", r.total === 0 && "line-through opacity-60")}>
+                              <MapPin className="size-3.5 text-subtext" />{r.route}
+                            </span>
+                            {r.cancelled > 0 && (
+                              <div className="text-[11px] text-danger">
+                                {r.total === 0 ? `الخط هيتلغي (${r.cancelled} فني)` : `${r.cancelled} فني هيتشال`}
+                              </div>
+                            )}
                           </td>
                           <td className="text-center text-base font-bold tabular-nums text-text">{r.total}</td>
                           <td className="text-center tabular-nums text-success">{r.approved || "—"}</td>
                           <td className="text-center tabular-nums text-warning">{r.waiting || "—"}</td>
+                          <td className="text-center">
+                            {r.total > 0 ? (
+                              <button type="button" disabled={saving} onClick={() => cancelRoute(r)}
+                                className="eg-btn-subtle eg-btn-sm text-danger">
+                                <X className="size-3.5" />إلغاء الخط
+                              </button>
+                            ) : r.cancelled > 0 && (
+                              <button type="button" disabled={saving} onClick={() => restoreRoute(r)} className="eg-btn-ghost eg-btn-sm">
+                                <Undo2 className="size-3.5" />تراجع
+                              </button>
+                            )}
+                          </td>
                         </tr>
                       ))}
                       <tr className="border-t-2 border-border bg-accent/5 font-semibold">
-                        <td>الإجمالي ({routeSummary.length} خط)</td>
+                        <td>الإجمالي ({routeSummary.filter(r => r.total > 0).length} خط)</td>
                         <td className="text-center tabular-nums">{routeSummary.reduce((s, r) => s + r.total, 0)}</td>
                         <td className="text-center tabular-nums text-success">{routeSummary.reduce((s, r) => s + r.approved, 0)}</td>
                         <td className="text-center tabular-nums text-warning">{routeSummary.reduce((s, r) => s + r.waiting, 0)}</td>
+                        <td />
                       </tr>
                     </tbody>
                   </table>
