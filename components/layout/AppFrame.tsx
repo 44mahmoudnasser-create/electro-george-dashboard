@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { supabase, setReadOnlyMode } from "@/lib/supabase";
 import { isViewerRole, viewAsRole } from "@/lib/roles";
-import { Eye } from "lucide-react";
 import Sidebar, { Avatar, BrandMark, type CurrentUser } from "./Sidebar";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -133,12 +132,6 @@ function Shell({ user, initialCollapsed, children }: {
         </header>
 
         <main id="main" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-none">
-          {user?.readOnly && (
-            <div role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 border-b border-warning/30 bg-warning/10 px-3 py-1.5 text-xs font-medium text-warning backdrop-blur">
-              <Eye className="size-3.5" />
-              حساب عرض فقط — تقدر تشوف كل البيانات، لكن مش هيتم حفظ أي تعديل
-            </div>
-          )}
           {children}
         </main>
       </div>
