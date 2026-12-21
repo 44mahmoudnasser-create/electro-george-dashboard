@@ -261,14 +261,18 @@ export default function AttendanceClient({
       const attDeleteIds = changed
         .filter(r => r.status === NOT_RECORDED && saved.get(r.tech_id)?.status !== NOT_RECORDED)
         .map(r => r.tech_id);
-      // العمل الإضافي: بنبعت بس اللي علامته اتغيرت.
-      // العلامة من السكرتارية بتتحول لطلب "بانتظار الاعتماد" (trigger في الداتابيز)، ومن المدير بتتعتمد على طول.
+      // العمل الإضافي: بنبعت بس اللي علامته اتغيرت، والحالة لازم تتبعت صريحة
+      // (الـ upsert على صف موجود بيحدّث الأعمدة اللي اتبعتت بس).
+      // من السكرتارية = طلب "pending"، ومن المدير = معتمد على طول. الداتابيز بتتأكد بالـ trigger.
       const otRows = changed
         .filter(r => saved.get(r.tech_id)?.overtime !== r.overtime)
-        .map(r => r.overtime
-          ? { tech_id: r.tech_id, date, has_overtime: true }
-          : { tech_id: r.tech_id, date, has_overtime: false, status: null });
-      newPendingCount = isManager ? 0 : otRows.filter(r => r.has_overtime).length;
+        .map(r => ({
+          tech_id: r.tech_id,
+          date,
+          has_overtime: r.overtime && isManager,
+          status: r.overtime ? (isManager ? "approved" : "pending") : null,
+        }));
+      newPendingCount = isManager ? 0 : otRows.filter(r => r.status === "pending").length;
       const permUpserts = changed
         .filter(r => r.permission !== "—")
         .map(r => ({ tech_id: r.tech_id, date, permission_type: r.permission }));
