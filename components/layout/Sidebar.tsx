@@ -21,6 +21,7 @@ export type CurrentUser = {
   role: string;
   department: string | null;
   whPerms?: string[];
+  readOnly?: boolean;
 };
 
 export function BrandMark({ className }: { className?: string }) {
@@ -117,7 +118,7 @@ export default function Sidebar({
   };
 
   const displayName = user?.name || user?.email || "—";
-  const canPush = ["manager", "admin"].includes(role) && !!user?.id;
+  const canPush = ["manager", "admin"].includes(role) && !!user?.id && !user?.readOnly;
 
   return (
     <>
@@ -235,7 +236,7 @@ export default function Sidebar({
             <span className={cn("min-w-0 flex-1", collapsed && "md:hidden")}>
               <span className="block truncate text-[13px] font-semibold leading-5 text-text">{displayName}</span>
               <span className="block truncate text-[11px] leading-4 text-subtext">
-                {roleLabel(user?.role ?? role)} · {deptLabel(user?.department)}
+                {user?.readOnly ? "عرض فقط" : roleLabel(user?.role ?? role)} · {deptLabel(user?.department)}
               </span>
             </span>
             <ChevronsUpDown className={cn("size-4 shrink-0 text-muted", collapsed && "md:hidden")} />

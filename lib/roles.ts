@@ -10,7 +10,17 @@ export const ROLE_LABEL: Record<string, string> = {
   matplanning: "تخطيط المواد",
   matspv: "مشرف المواد",
   purchase: "المشتريات",
+  planing: "عرض فقط",
+  planning: "عرض فقط",
+  viewer: "عرض فقط",
 };
+
+// أدوار "عرض فقط": بتشوف كل الصفحات والبيانات زي المدير، لكن ما تقدرش تحفظ أو تعدّل أي حاجة.
+// المنع الحقيقي في الداتابيز (058_viewer_read_only)، والمتصفح بيوقف طلبات الحفظ برسالة واضحة.
+export const VIEWER_ROLES = ["planing", "planning", "viewer"];
+export const isViewerRole = (role?: string | null) => !!role && VIEWER_ROLES.includes(role);
+// الدور اللي الصفحات بتتعامل بيه في العرض: "عرض فقط" بيشوف زي المدير
+export const viewAsRole = (role: string) => (isViewerRole(role) ? "manager" : role);
 
 // أسماء الأقسام الثابتة (اسم واحد لكل قسم في كل الشاشات، من غير كلمة "قسم")
 export const DEPT_LABEL: Record<string, string> = {

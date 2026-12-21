@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { viewAsRole } from "@/lib/roles";
 import { getUserRole } from "@/lib/get-role";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -10,7 +11,7 @@ export default async function WorkOrdersPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: appUser } = await supabase.from("app_users").select("role, department").eq("id", user.id).single();
-  const role = appUser?.role ?? "secretary";
+  const role = viewAsRole(appUser?.role ?? "secretary");
   // مكتب التصميم بينشئ أوامر الشغل زي المدير
   const { data: deptRows } = await supabase.from("departments").select("code, aliases").eq("active", true);
   const raw = (appUser?.department ?? "").trim().toLowerCase();
