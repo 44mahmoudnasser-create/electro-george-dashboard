@@ -29,7 +29,10 @@ const NOT_RECORDED = "—";
 const ATT_OPTS = [NOT_RECORDED, "حاضر", "غياب", "أجازة", "مأمورية"];
 const PERM_OPTS = ["—", "إذن ساعتين صباحي", "إذن ساعتين مسائي", "إذن نصف يوم صباحي", "إذن نصف يوم مسائي"];
 
-type AttRow = { tech_id: number; status: string; permission: string; overtime: boolean };
+// overtime = العلامة في الجدول (معتمد أو بانتظار الاعتماد)
+// otStatus = حالة الطلب في الداتابيز: pending / approved / rejected / null
+type OtStatus = "pending" | "approved" | "rejected" | null;
+type AttRow = { tech_id: number; status: string; permission: string; overtime: boolean; otStatus: OtStatus };
 type YearAttRow = { tech_id: number; date: string; status: string };
 // تعيين فني على بند أمر شغل في اليوم (الفني ممكن يكون ليه أكتر من بند)
 type Assignment = { key: string; id?: number; tech_id: number; wo_id: number | null; item_id: number | null; task: string };
@@ -128,6 +131,12 @@ export default function AttendanceClient({
     [rows, savedSnapshot, assignments, assignSnapshot]
   );
 
+  // آخر حالة محفوظة لكل فني (علشان نعرض حالة طلب العمل الإضافي)
+  const savedById = useMemo(
+    () => new Map((JSON.parse(savedSnapshot || "[]") as AttRow[]).map(r => [r.tech_id, r] as const)),
+    [savedSnapshot]
+  );
+
   /* ─────────── تحميل يوم ─────────── */
   const load = async () => {
     setLoading(true);
@@ -139,7 +148,7 @@ export default function AttendanceClient({
     const [att, perm, ot, asg] = await Promise.all([
       supabase.from("attendance").select("tech_id,status").eq("date", date).in("tech_id", techIds),
       supabase.from("permissions").select("tech_id,permission_type").eq("date", date).in("tech_id", techIds),
-      supabase.from("overtime").select("tech_id,has_overtime").eq("date", date).in("tech_id", techIds),
+      supabase.from("overtime").select("tech_id,has_overtime,status").eq("date", date).in("tech_id", techIds),
       supabase.from("technician_assignments")
         .select("id, tech_id, work_order_item_id, task, item:work_order_items(wo_id)")
         .eq("date", date).in("tech_id", techIds).order("id", { ascending: true }),
@@ -157,13 +166,18 @@ export default function AttendanceClient({
     setAssignSnapshot(JSON.stringify(asgNext));
     const attMap = Object.fromEntries((att.data ?? []).map(r => [r.tech_id, r.status] as const));
     const permMap = Object.fromEntries((perm.data ?? []).map(r => [r.tech_id, r.permission_type] as const));
-    const otMap = Object.fromEntries((ot.data ?? []).map(r => [r.tech_id, r.has_overtime] as const));
-    const next = visibleTechnicians.map(t => ({
-      tech_id: t.id,
-      status: attMap[t.id] ?? NOT_RECORDED,
-      permission: permMap[t.id] ?? "—",
-      overtime: otMap[t.id] ?? false,
-    }));
+    const otMap = new Map((ot.data ?? []).map((r: any) => [r.tech_id, r] as const));
+    const next: AttRow[] = visibleTechnicians.map(t => {
+      const o: any = otMap.get(t.id);
+      const otStatus: OtStatus = o?.status ?? (o?.has_overtime ? "approved" : null);
+      return {
+        tech_id: t.id,
+        status: attMap[t.id] ?? NOT_RECORDED,
+        permission: permMap[t.id] ?? "—",
+        overtime: !!o?.has_overtime || otStatus === "pending",
+        otStatus,
+      };
+    });
     setRows(next);
     setSavedSnapshot(JSON.stringify(next));
     setLoading(false);
@@ -222,7 +236,9 @@ export default function AttendanceClient({
       const parts: string[] = [];
       if (!s || s.status !== r.status) parts.push(`الحضور: ${s?.status ?? "—"} ← ${r.status}`);
       if (!s || s.permission !== r.permission) parts.push(`الإذن: ${s?.permission ?? "—"} ← ${r.permission}`);
-      if (!s || s.overtime !== r.overtime) parts.push(`عمل إضافي: ${r.overtime ? "نعم" : "لا"}`);
+      if (!s || s.overtime !== r.overtime) {
+        parts.push(`عمل إضافي: ${r.overtime ? (isManager ? "نعم (معتمد)" : "طلب بانتظار اعتماد المدير") : "لا"}`);
+      }
       if (parts.length) notifyLines.push({ label: techName(r.tech_id), value: parts.join(" · ") });
     });
     assignments.filter(a => !a.id && a.item_id).forEach(a =>
@@ -237,6 +253,7 @@ export default function AttendanceClient({
     ];
 
     setSaving(true);
+    let newPendingCount = 0;
     try {
       const attRows = changed
         .filter(r => r.status !== NOT_RECORDED)
@@ -244,7 +261,14 @@ export default function AttendanceClient({
       const attDeleteIds = changed
         .filter(r => r.status === NOT_RECORDED && saved.get(r.tech_id)?.status !== NOT_RECORDED)
         .map(r => r.tech_id);
-      const otRows = changed.map(r => ({ tech_id: r.tech_id, date, has_overtime: r.overtime }));
+      // العمل الإضافي: بنبعت بس اللي علامته اتغيرت.
+      // العلامة من السكرتارية بتتحول لطلب "بانتظار الاعتماد" (trigger في الداتابيز)، ومن المدير بتتعتمد على طول.
+      const otRows = changed
+        .filter(r => saved.get(r.tech_id)?.overtime !== r.overtime)
+        .map(r => r.overtime
+          ? { tech_id: r.tech_id, date, has_overtime: true }
+          : { tech_id: r.tech_id, date, has_overtime: false, status: null });
+      newPendingCount = isManager ? 0 : otRows.filter(r => r.has_overtime).length;
       const permUpserts = changed
         .filter(r => r.permission !== "—")
         .map(r => ({ tech_id: r.tech_id, date, permission_type: r.permission }));
@@ -253,9 +277,10 @@ export default function AttendanceClient({
         .filter(r => r.permission === "—" && saved.get(r.tech_id)?.permission !== "—")
         .map(r => r.tech_id);
 
-      const ops: PromiseLike<{ error: { message: string } | null }>[] = [
-        supabase.from("overtime").upsert(otRows, { onConflict: "tech_id,date" }),
-      ];
+      const ops: PromiseLike<{ error: { message: string } | null }>[] = [];
+      if (otRows.length) {
+        ops.push(supabase.from("overtime").upsert(otRows, { onConflict: "tech_id,date" }));
+      }
       if (attRows.length) {
         ops.push(supabase.from("attendance").upsert(attRows, { onConflict: "tech_id,date" }));
       }
@@ -318,15 +343,18 @@ export default function AttendanceClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: `تعديل حضور — ${date}`,
+        title: newPendingCount > 0
+          ? `طلب عمل إضافي بانتظار الاعتماد — ${date}`
+          : `تعديل حضور — ${date}`,
         body: `${notifyLines.length} تعديل`,
         details: notifyDetails,
-        url: "/attendance",
+        url: newPendingCount > 0 ? "/overtime" : "/attendance",
         email: false,   // الإيميل بيتبعت مرة واحدة 4 العصر، مش مع كل تعديل
       }),
     }).catch(() => {});
 
-    toast.success(`تم الحفظ (${changed.length} ${changed.length === 1 ? "فني" : "فنيين"})`);
+    toast.success(`تم الحفظ (${changed.length} ${changed.length === 1 ? "فني" : "فنيين"})`
+      + (newPendingCount > 0 ? ` — ${newPendingCount} طلب عمل إضافي بانتظار اعتماد المدير` : ""));
   };
 
   /* ─────────── كشف العمل الإضافي ─────────── */
@@ -343,7 +371,7 @@ export default function AttendanceClient({
       .map(t => ({ name: t.name, route: t.route ?? null, dept: t.department ?? null }));
     if (people.length === 0) {
       setPrinting(false);
-      toast.warning("لا يوجد عمل إضافي محفوظ في هذا التاريخ");
+      toast.warning("لا يوجد عمل إضافي معتمد في هذا التاريخ");
       return;
     }
     try {
@@ -645,9 +673,27 @@ export default function AttendanceClient({
                               })()}
                             </td>
                             <td className="text-center">
-                              <input type="checkbox" checked={r.overtime}
-                                onChange={e => setRow(r.tech_id, { overtime: e.target.checked })}
-                                aria-label={`عمل إضافي ${tech.name}`} className="align-middle" />
+                              {(() => {
+                                const savedRow = savedById.get(r.tech_id);
+                                // المعتمد مقفول لغير المدير
+                                const locked = !isManager && savedRow?.otStatus === "approved";
+                                const unchanged = savedRow?.overtime === r.overtime;
+                                const hint = !unchanged
+                                  ? (r.overtime && !isManager ? { label: "يُرسل للاعتماد", tone: "warning" as const } : null)
+                                  : savedRow?.otStatus === "pending" ? { label: "بانتظار الاعتماد", tone: "warning" as const }
+                                  : savedRow?.otStatus === "approved" && r.overtime ? { label: "معتمد", tone: "success" as const }
+                                  : savedRow?.otStatus === "rejected" ? { label: "مرفوض", tone: "danger" as const }
+                                  : null;
+                                return (
+                                  <div className="flex flex-col items-center gap-1">
+                                    <input type="checkbox" checked={r.overtime} disabled={locked}
+                                      onChange={e => setRow(r.tech_id, { overtime: e.target.checked })}
+                                      title={locked ? "عمل إضافي معتمد — التعديل للمدير فقط" : undefined}
+                                      aria-label={`عمل إضافي ${tech.name}`} className="align-middle" />
+                                    {hint && <Badge label={hint.label} tone={hint.tone} dot={false} className="text-[10px]" />}
+                                  </div>
+                                );
+                              })()}
                             </td>
                           </tr>
                         );
