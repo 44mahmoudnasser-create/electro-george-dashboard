@@ -41,7 +41,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/monitoring/assembly", label: "التجميع الميكانيكي", short: "التجميع الميكانيكي", icon: Cog,     group: "production" },
   { href: "/attendance",    label: "الحضور",            short: "الحضور",   icon: CalendarCheck,   group: "people", secretaryVisible: true },
   { href: "/technicians",   label: "الفنيين",           short: "الفنيين",  icon: Users,           group: "people", secretaryVisible: true },
-  { href: "/overtime",      label: "اعتماد العمل الإضافي", short: "الإضافي", icon: Clock,         group: "people", only: (role) => role === "manager" },
+  { href: "/overtime",      label: "اعتماد الإضافي والبيات", short: "الإضافي", icon: Clock,         group: "people", only: (role) => role === "manager" },
   { href: "/skills",        label: "المهارات",          short: "المهارات", icon: Wrench,          group: "people" },
   { href: "/productivity",  label: "الإنتاجية",         short: "الإنتاجية", icon: BarChart3,      group: "people" },
   { href: "/violations",    label: "المخالفات",         short: "المخالفات", icon: AlertTriangle,  group: "people" },

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { deptLabel } from "@/lib/roles";
@@ -9,11 +10,11 @@ import Spinner from "@/components/ui/Spinner";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import { StatPill } from "@/components/ui/StatCard";
-import { Tabs } from "@/components/ui/Tabs";
+import { Tabs, Segmented } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import {
-  Clock, CheckCheck, X, Undo2, UserPlus, History, Building2, MapPin, ChevronRight, ChevronLeft,
+  Clock, Moon, CheckCheck, X, Undo2, UserPlus, History, Building2, MapPin, ChevronRight, ChevronLeft,
 } from "lucide-react";
 
 type Tech = { id: number; name: string; department: string | null; route: string | null };
@@ -58,15 +59,26 @@ const STATE_BADGE: Record<EntryState, { label: string; tone: "warning" | "danger
 };
 const STATE_ORDER: Record<EntryState, number> = { pending: 0, added: 1, removed: 2, approved: 3, revoked: 4, rejected: 5 };
 
+// نوع الطلب: العمل الإضافي أو البيات — نفس الشاشة ونفس القواعد، جدول مختلف
+export type ApprovalKind = "overtime" | "bayat";
+const KINDS: Record<ApprovalKind, { table: string; rpc: string; label: string; title: string }> = {
+  overtime: { table: "overtime", rpc: "review_overtime", label: "العمل الإضافي", title: "عمل إضافي" },
+  bayat: { table: "bayat", rpc: "review_bayat", label: "البيات", title: "بيات" },
+};
+
 export default function OvertimeClient({
-  initialDate, pendingDays: initialPendingDays, initialHistory, technicians, userNames,
+  kind, kindCounts, initialDate, pendingDays: initialPendingDays, initialHistory, technicians, userNames,
 }: {
+  kind: ApprovalKind;
+  kindCounts: Record<ApprovalKind, number>;
   initialDate: string;
   pendingDays: { date: string; count: number }[];
   initialHistory: HistoryRow[];
   technicians: Tech[];
   userNames: Record<string, string>;
 }) {
+  const K = KINDS[kind];
+  const router = useRouter();
   const toast = useToast();
   const confirm = useConfirm();
   const [view, setView] = useState<View>("dept");
@@ -103,7 +115,7 @@ export default function OvertimeClient({
   /* ─────────── تحميل اليوم ─────────── */
   const loadDay = async (d: string) => {
     setLoading(true);
-    const { data, error } = await supabase.from("overtime")
+    const { data, error } = await supabase.from(K.table)
       .select("tech_id, status, requested_by, requested_at, decided_by, decided_at")
       .eq("date", d)
       .not("status", "is", null);
@@ -113,7 +125,7 @@ export default function OvertimeClient({
   };
 
   const refreshPendingDays = async () => {
-    const { data } = await supabase.from("overtime").select("date").eq("status", "pending").limit(5000);
+    const { data } = await supabase.from(K.table).select("date").eq("status", "pending").limit(5000);
     const counts = new Map<string, number>();
     (data ?? []).forEach(r => counts.set(r.date, (counts.get(r.date) ?? 0) + 1));
     setPendingDays(Array.from(counts, ([d, count]) => ({ date: d, count })).sort((a, b) => a.date.localeCompare(b.date)));
@@ -122,7 +134,7 @@ export default function OvertimeClient({
   useEffect(() => {
     setRemoved([]); setAdded([]); setAddQuery("");
     loadDay(date);
-    if (typeof window !== "undefined") window.history.replaceState(null, "", `/overtime?date=${date}`);
+    if (typeof window !== "undefined") window.history.replaceState(null, "", `/overtime?${kind === "bayat" ? "kind=bayat&" : ""}date=${date}`);
   }, [date]);
 
   const dirty = removed.length > 0 || added.length > 0;
@@ -182,7 +194,7 @@ export default function OvertimeClient({
     })).sort((a, b) => (a.key === NO_DEPT ? 1 : b.key === NO_DEPT ? -1 : a.title.localeCompare(b.title, "ar")));
   }, [entries, techById]);
 
-  // خطوط السير: عدد فنيين العمل الإضافي في كل خط (المعتمد + اللي هيتعتمد)
+  // خطوط السير: عدد الفنيين في كل خط (المعتمد + اللي هيتعتمد)
   // (cancelled = اللي اتشالوا وهيترفضوا مع "اعتماد اليوم"، زي إلغاء خط سير كامل)
   const routeSummary = useMemo(() => {
     const map = new Map<string, { approved: number; waiting: number; cancelled: number; ids: number[]; addedIds: number[] }>();
@@ -204,7 +216,7 @@ export default function OvertimeClient({
   const cancelRoute = async (r: (typeof routeSummary)[number]) => {
     const ok = await confirm({
       title: `إلغاء خط السير: ${r.route}`,
-      message: `هيتشال ${r.total} فني من العمل الإضافي في ${fmtDate(date)}. الإلغاء بيتنفذ لما تضغط «اعتماد اليوم».`,
+      message: `هيتشال ${r.total} فني من ${K.label} في ${fmtDate(date)}. الإلغاء بيتنفذ لما تضغط «اعتماد اليوم».`,
       confirmText: "إلغاء الخط",
       tone: "danger",
     });
@@ -237,14 +249,14 @@ export default function OvertimeClient({
   const approveDay = async () => {
     if (saving || (toApprove.length === 0 && toReject.length === 0)) return;
     const ok = await confirm({
-      title: `اعتماد العمل الإضافي — ${fmtDate(date)}`,
+      title: `اعتماد ${K.label} — ${fmtDate(date)}`,
       message: `اعتماد ${toApprove.length} فني${toReject.length ? ` ورفض ${toReject.length}` : ""}.`,
       confirmText: "اعتماد",
       tone: "primary",
     });
     if (!ok) return;
     setSaving(true);
-    const { error } = await supabase.rpc("review_overtime", { p_date: date, p_approve: toApprove, p_reject: toReject });
+    const { error } = await supabase.rpc(K.rpc, { p_date: date, p_approve: toApprove, p_reject: toReject });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     const now = new Date().toISOString();
@@ -264,8 +276,8 @@ export default function OvertimeClient({
   return (
     <Page>
       <PageHeader
-        title="اعتماد العمل الإضافي"
-        icon={Clock}
+        title={`اعتماد ${K.label}`}
+        icon={kind === "bayat" ? Moon : Clock}
         subtitle={view === "history" ? "القرارات في آخر 30 يوم" : fmtDate(date)}
         actions={view !== "history" && <>
           <div className="flex items-center gap-1">
@@ -294,6 +306,24 @@ export default function OvertimeClient({
           />
         }
       >
+        <Segmented<ApprovalKind>
+          value={kind}
+          onChange={async k => {
+            if (k === kind) return;
+            if (dirty && !(await confirm({
+              title: "توجد تعديلات غير معتمدة",
+              message: "لو غيّرت التبويب هتضيع الإضافات والاستبعادات اللي لسه ما اتعتمدتش.",
+              confirmText: "تجاهل التعديلات",
+              tone: "primary",
+            }))) return;
+            router.push(`/overtime?${k === "bayat" ? "kind=bayat&" : ""}date=${date}`);
+          }}
+          ariaLabel="نوع الطلب"
+          items={[
+            { value: "overtime", label: "العمل الإضافي", count: kindCounts.overtime || undefined, icon: <Clock className="size-3.5" /> },
+            { value: "bayat", label: "البيات", count: kindCounts.bayat || undefined, icon: <Moon className="size-3.5" /> },
+          ]}
+        />
         {view !== "history" && otherPendingDays.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <span className="text-subtext">أيام أخرى بانتظار الاعتماد:</span>
@@ -402,7 +432,7 @@ export default function OvertimeClient({
             ) : view === "route" ? (
               <div className="eg-card overflow-hidden !p-0">
                 {routeSummary.length === 0 ? (
-                  <EmptyState icon={MapPin} message="لا يوجد عمل إضافي في هذا اليوم" />
+                  <EmptyState icon={MapPin} message={`لا يوجد ${K.title} في هذا اليوم`} />
                 ) : (
                   <table className="eg-table eg-table-compact">
                     <thead>
@@ -457,8 +487,8 @@ export default function OvertimeClient({
               </div>
             ) : entries.length === 0 ? (
               <div className="eg-card">
-                <EmptyState icon={CheckCheck} message="لا يوجد عمل إضافي في هذا اليوم"
-                  description="الطلبات بتوصل هنا لما السكرتارية تعلّم «عمل إضافي» في صفحة الحضور وتحفظ. ممكن تضيف فنيين من القائمة فوق." />
+                <EmptyState icon={CheckCheck} message={`لا يوجد ${K.title} في هذا اليوم`}
+                  description={`الطلبات بتوصل هنا لما السكرتارية تعلّم «${K.title}» في صفحة الحضور وتحفظ. ممكن تضيف فنيين من القائمة فوق.`} />
               </div>
             ) : groups.map(g => {
               const waiting = g.list.filter(e => e.state === "pending" || e.state === "added").length;

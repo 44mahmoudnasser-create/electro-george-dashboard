@@ -32,7 +32,12 @@ const PERM_OPTS = ["—", "إذن ساعتين صباحي", "إذن ساعتين
 // overtime = العلامة في الجدول (معتمد أو بانتظار الاعتماد)
 // otStatus = حالة الطلب في الداتابيز: pending / approved / rejected / null
 type OtStatus = "pending" | "approved" | "rejected" | null;
-type AttRow = { tech_id: number; status: string; permission: string; overtime: boolean; otStatus: OtStatus };
+// bayat / bayatStatus = نفس الفكرة للبيات
+type AttRow = {
+  tech_id: number; status: string; permission: string;
+  overtime: boolean; otStatus: OtStatus;
+  bayat: boolean; bayatStatus: OtStatus;
+};
 type YearAttRow = { tech_id: number; date: string; status: string };
 // تعيين فني على بند أمر شغل في اليوم (الفني ممكن يكون ليه أكتر من بند)
 type Assignment = { key: string; id?: number; tech_id: number; wo_id: number | null; item_id: number | null; task: string };
@@ -145,14 +150,16 @@ export default function AttendanceClient({
       setRows([]); setSavedSnapshot("[]"); setLoading(false);
       return;
     }
-    const [att, perm, ot, asg] = await Promise.all([
+    const [att, perm, ot, asg, bay] = await Promise.all([
       supabase.from("attendance").select("tech_id,status").eq("date", date).in("tech_id", techIds),
       supabase.from("permissions").select("tech_id,permission_type").eq("date", date).in("tech_id", techIds),
       supabase.from("overtime").select("tech_id,has_overtime,status").eq("date", date).in("tech_id", techIds),
       supabase.from("technician_assignments")
         .select("id, tech_id, work_order_item_id, task, item:work_order_items(wo_id)")
         .eq("date", date).in("tech_id", techIds).order("id", { ascending: true }),
+      supabase.from("bayat").select("tech_id,has_bayat,status").eq("date", date).in("tech_id", techIds),
     ]);
+    if (bay.error) toast.error("تعذّر تحميل البيات: " + bay.error.message);
     if (asg.error) toast.error("تعذّر تحميل التعيينات: " + asg.error.message);
     const asgNext: Assignment[] = (asg.data ?? []).map((r: any) => ({
       key: `s${r.id}`,
@@ -167,15 +174,20 @@ export default function AttendanceClient({
     const attMap = Object.fromEntries((att.data ?? []).map(r => [r.tech_id, r.status] as const));
     const permMap = Object.fromEntries((perm.data ?? []).map(r => [r.tech_id, r.permission_type] as const));
     const otMap = new Map((ot.data ?? []).map((r: any) => [r.tech_id, r] as const));
+    const bayMap = new Map((bay.data ?? []).map((r: any) => [r.tech_id, r] as const));
     const next: AttRow[] = visibleTechnicians.map(t => {
       const o: any = otMap.get(t.id);
       const otStatus: OtStatus = o?.status ?? (o?.has_overtime ? "approved" : null);
+      const b: any = bayMap.get(t.id);
+      const bayatStatus: OtStatus = b?.status ?? (b?.has_bayat ? "approved" : null);
       return {
         tech_id: t.id,
         status: attMap[t.id] ?? NOT_RECORDED,
         permission: permMap[t.id] ?? "—",
         overtime: !!o?.has_overtime || otStatus === "pending",
         otStatus,
+        bayat: !!b?.has_bayat || bayatStatus === "pending",
+        bayatStatus,
       };
     });
     setRows(next);
@@ -215,7 +227,7 @@ export default function AttendanceClient({
     );
     const changed = rows.filter(r => {
       const s = saved.get(r.tech_id);
-      return !s || s.status !== r.status || s.permission !== r.permission || s.overtime !== r.overtime;
+      return !s || s.status !== r.status || s.permission !== r.permission || s.overtime !== r.overtime || s.bayat !== r.bayat;
     });
     const savedAssign: Assignment[] = JSON.parse(assignSnapshot || "[]");
     const assignChanged = JSON.stringify(assignments) !== assignSnapshot;
@@ -239,6 +251,9 @@ export default function AttendanceClient({
       if (!s || s.overtime !== r.overtime) {
         parts.push(`عمل إضافي: ${r.overtime ? (isManager ? "نعم (معتمد)" : "طلب بانتظار اعتماد المدير") : "لا"}`);
       }
+      if (!s || s.bayat !== r.bayat) {
+        parts.push(`بيات: ${r.bayat ? (isManager ? "نعم (معتمد)" : "طلب بانتظار اعتماد المدير") : "لا"}`);
+      }
       if (parts.length) notifyLines.push({ label: techName(r.tech_id), value: parts.join(" · ") });
     });
     assignments.filter(a => !a.id && a.item_id).forEach(a =>
@@ -254,6 +269,7 @@ export default function AttendanceClient({
 
     setSaving(true);
     let newPendingCount = 0;
+    let newBayatPending = 0;
     try {
       const attRows = changed
         .filter(r => r.status !== NOT_RECORDED)
@@ -273,6 +289,16 @@ export default function AttendanceClient({
           status: r.overtime ? (isManager ? "approved" : "pending") : null,
         }));
       newPendingCount = isManager ? 0 : otRows.filter(r => r.status === "pending").length;
+      // البيات: نفس طريقة العمل الإضافي (جدول bayat)
+      const bayRows = changed
+        .filter(r => saved.get(r.tech_id)?.bayat !== r.bayat)
+        .map(r => ({
+          tech_id: r.tech_id,
+          date,
+          has_bayat: r.bayat && isManager,
+          status: r.bayat ? (isManager ? "approved" : "pending") : null,
+        }));
+      newBayatPending = isManager ? 0 : bayRows.filter(r => r.status === "pending").length;
       const permUpserts = changed
         .filter(r => r.permission !== "—")
         .map(r => ({ tech_id: r.tech_id, date, permission_type: r.permission }));
@@ -284,6 +310,9 @@ export default function AttendanceClient({
       const ops: PromiseLike<{ error: { message: string } | null }>[] = [];
       if (otRows.length) {
         ops.push(supabase.from("overtime").upsert(otRows, { onConflict: "tech_id,date" }));
+      }
+      if (bayRows.length) {
+        ops.push(supabase.from("bayat").upsert(bayRows, { onConflict: "tech_id,date" }));
       }
       if (attRows.length) {
         ops.push(supabase.from("attendance").upsert(attRows, { onConflict: "tech_id,date" }));
@@ -347,18 +376,46 @@ export default function AttendanceClient({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title: newPendingCount > 0
-          ? `طلب عمل إضافي بانتظار الاعتماد — ${date}`
+        title: newPendingCount > 0 || newBayatPending > 0
+          ? `طلب ${[newPendingCount ? "عمل إضافي" : "", newBayatPending ? "بيات" : ""].filter(Boolean).join(" و")} بانتظار الاعتماد — ${date}`
           : `تعديل حضور — ${date}`,
         body: `${notifyLines.length} تعديل`,
         details: notifyDetails,
-        url: newPendingCount > 0 ? `/overtime?date=${date}` : "/attendance",
+        url: newPendingCount > 0 ? `/overtime?date=${date}`
+          : newBayatPending > 0 ? `/overtime?kind=bayat&date=${date}`
+          : "/attendance",
         email: false,   // الإيميل بيتبعت مرة واحدة 4 العصر، مش مع كل تعديل
       }),
     }).catch(() => {});
 
     toast.success(`تم الحفظ (${changed.length} ${changed.length === 1 ? "فني" : "فنيين"})`
-      + (newPendingCount > 0 ? ` — ${newPendingCount} طلب عمل إضافي بانتظار اعتماد المدير` : ""));
+      + (newPendingCount > 0 ? ` — ${newPendingCount} طلب عمل إضافي بانتظار اعتماد المدير` : "")
+      + (newBayatPending > 0 ? ` — ${newBayatPending} طلب بيات بانتظار اعتماد المدير` : ""));
+  };
+
+  // خانة العمل الإضافي / البيات: علامة + حالة الطلب (المعتمد مقفول لغير المدير)
+  const approvalCell = (r: AttRow, techName: string, kind: "overtime" | "bayat") => {
+    const label = kind === "overtime" ? "عمل إضافي" : "بيات";
+    const value = kind === "overtime" ? r.overtime : r.bayat;
+    const savedRow = savedById.get(r.tech_id);
+    const savedValue = kind === "overtime" ? savedRow?.overtime : savedRow?.bayat;
+    const savedStatus = kind === "overtime" ? savedRow?.otStatus : savedRow?.bayatStatus;
+    const locked = !isManager && savedStatus === "approved";
+    const hint = savedValue !== value
+      ? (value && !isManager ? { label: "يُرسل للاعتماد", tone: "warning" as const } : null)
+      : savedStatus === "pending" ? { label: "بانتظار الاعتماد", tone: "warning" as const }
+      : savedStatus === "approved" && value ? { label: "معتمد", tone: "success" as const }
+      : savedStatus === "rejected" ? { label: "مرفوض", tone: "danger" as const }
+      : null;
+    return (
+      <div className="flex flex-col items-center gap-1">
+        <input type="checkbox" checked={value} disabled={locked}
+          onChange={e => setRow(r.tech_id, kind === "overtime" ? { overtime: e.target.checked } : { bayat: e.target.checked })}
+          title={locked ? `${label} معتمد — التعديل للمدير فقط` : undefined}
+          aria-label={`${label} ${techName}`} className="align-middle" />
+        {hint && <Badge label={hint.label} tone={hint.tone} dot={false} className="text-[10px]" />}
+      </div>
+    );
   };
 
   /* ─────────── كشف العمل الإضافي ─────────── */
@@ -398,6 +455,7 @@ export default function AttendanceClient({
       mission: c(r => r.status === "مأمورية"),
       permission: c(r => r.permission !== "—"),
       overtime: c(r => r.overtime),
+      bayat: c(r => r.bayat),
     };
   }, [rows]);
 
@@ -578,6 +636,7 @@ export default function AttendanceClient({
               <span aria-hidden className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
               <StatPill label="إذن" value={daySummary.permission} tone="muted" />
               <StatPill label="عمل إضافي" value={daySummary.overtime} tone="muted" />
+              <StatPill label="بيات" value={daySummary.bayat} tone="muted" />
             </div>
 
             {/* جدول اليوم */}
@@ -586,7 +645,7 @@ export default function AttendanceClient({
                 <EmptyState icon={Users} message="لا يوجد فنيين" description="أضف الفنيين أولاً" />
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="eg-table min-w-[640px]" aria-busy={loading}>
+                  <table className="eg-table min-w-[720px]" aria-busy={loading}>
                     <thead>
                       <tr>
                         <th>الاسم</th>
@@ -594,6 +653,7 @@ export default function AttendanceClient({
                         <th className="w-56">الإذن</th>
                         <th className="w-64">التعيين</th>
                         <th className="w-24 text-center">عمل إضافي</th>
+                        <th className="w-24 text-center">بيات</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -607,12 +667,13 @@ export default function AttendanceClient({
                           <td><Skeleton className="h-[30px] w-full" /></td>
                           <td><Skeleton className="h-[30px] w-full" /></td>
                           <td><Skeleton className="mx-auto size-4 rounded" /></td>
+                          <td><Skeleton className="mx-auto size-4 rounded" /></td>
                         </tr>
                       )) : dailyItems.map((item, itemIdx) => {
                         if (item.kind === "head") {
                           return (
                             <tr key={`dh-${item.dept}-${itemIdx}`} className="bg-card2/70">
-                              <td colSpan={5} className="text-xs font-bold text-accent">{item.dept}</td>
+                              <td colSpan={6} className="text-xs font-bold text-accent">{item.dept}</td>
                             </tr>
                           );
                         }
@@ -621,7 +682,7 @@ export default function AttendanceClient({
                           return (
                             <tr key={`dt-${item.dept}-${itemIdx}`} className="border-t-2 border-border bg-accent/5 font-semibold">
                               <td className="text-text">مجموع {item.dept} ({t.techs} فني)</td>
-                              <td colSpan={4} className="text-xs text-subtext">
+                              <td colSpan={5} className="text-xs text-subtext">
                                 <span className="text-success">حاضر {t.present}</span> · <span className="text-danger">غياب {t.absent}</span> · <span className="text-warning">إجازة {t.leave}</span> · <span className="text-accent">مأمورية {t.mission}</span>
                                 {t.notRecorded > 0 && <span> · لم يُسجل {t.notRecorded}</span>}
                               </td>
@@ -676,29 +737,8 @@ export default function AttendanceClient({
                                 );
                               })()}
                             </td>
-                            <td className="text-center">
-                              {(() => {
-                                const savedRow = savedById.get(r.tech_id);
-                                // المعتمد مقفول لغير المدير
-                                const locked = !isManager && savedRow?.otStatus === "approved";
-                                const unchanged = savedRow?.overtime === r.overtime;
-                                const hint = !unchanged
-                                  ? (r.overtime && !isManager ? { label: "يُرسل للاعتماد", tone: "warning" as const } : null)
-                                  : savedRow?.otStatus === "pending" ? { label: "بانتظار الاعتماد", tone: "warning" as const }
-                                  : savedRow?.otStatus === "approved" && r.overtime ? { label: "معتمد", tone: "success" as const }
-                                  : savedRow?.otStatus === "rejected" ? { label: "مرفوض", tone: "danger" as const }
-                                  : null;
-                                return (
-                                  <div className="flex flex-col items-center gap-1">
-                                    <input type="checkbox" checked={r.overtime} disabled={locked}
-                                      onChange={e => setRow(r.tech_id, { overtime: e.target.checked })}
-                                      title={locked ? "عمل إضافي معتمد — التعديل للمدير فقط" : undefined}
-                                      aria-label={`عمل إضافي ${tech.name}`} className="align-middle" />
-                                    {hint && <Badge label={hint.label} tone={hint.tone} dot={false} className="text-[10px]" />}
-                                  </div>
-                                );
-                              })()}
-                            </td>
+                            <td className="text-center">{approvalCell(r, tech.name, "overtime")}</td>
+                            <td className="text-center">{approvalCell(r, tech.name, "bayat")}</td>
                           </tr>
                         );
                       })}
