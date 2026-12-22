@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { deptLabel } from "@/lib/roles";
+import { notifyAddress } from "@/lib/email-recipient";
 
 // ملخص الحضور اليومي: إيميل واحد بس الساعة 9:30 الصبح بتوقيت القاهرة
 // بيتشغل من Vercel Cron (vercel.json)، وبيتأكد من الساعة قبل ما يبعت
@@ -117,8 +118,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "members point to groups that were not loaded", orphanMembers }, { status: 500 });
   }
 
-  const to = unique((managers ?? []).map(m => m.notify_email || m.email).filter(Boolean) as string[]);
-  if (to.length === 0) return NextResponse.json({ sent: 0, reason: "no managers with email" });
+  const to = unique((managers ?? []).map(m => notifyAddress(m)).filter(Boolean) as string[]);
+  if (to.length === 0) return NextResponse.json({ sent: 0, reason: "no managers with a notification email" });
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
     return NextResponse.json({ error: "GMAIL_USER / GMAIL_APP_PASSWORD غير موجودين" }, { status: 500 });
   }

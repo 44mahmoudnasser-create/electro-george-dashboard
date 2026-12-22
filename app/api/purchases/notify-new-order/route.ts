@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import nodemailer from "nodemailer";
+import { notifyAddress } from "@/lib/email-recipient";
 
 // إيميل بيتبعت لما يتضاف أمر شراء جديد: للمدير + قسم supmanager بس
 const NOTIFY_DEPT = "supmanager";
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     u.role === "manager" ||
     (u.department ?? "").toLowerCase() === NOTIFY_DEPT
   );
-  const emails = unique(recipients.map(u => (u.notify_email || u.email) as string).filter(Boolean));
+  const emails = unique(recipients.map(u => notifyAddress(u) as string).filter(Boolean));
   if (emails.length === 0) return NextResponse.json({ email: 0 });
 
   const creator = (users ?? []).find(u => u.id === order.created_by);

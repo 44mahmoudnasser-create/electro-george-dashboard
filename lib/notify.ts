@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import nodemailer from "nodemailer";
+import { notifyAddress } from "@/lib/email-recipient";
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -86,8 +87,8 @@ export async function notifyDepartment(input: NotifyInput) {
 
   // ---------- Email ----------
   let emailSent = 0;
-  const toEmails = unique(toUsers.map(r => r.notify_email || r.email).filter(Boolean) as string[]);
-  const ccEmails = unique(ccUsers.map(r => r.notify_email || r.email).filter(Boolean) as string[])
+  const toEmails = unique(toUsers.map(r => notifyAddress(r)).filter(Boolean) as string[]);
+  const ccEmails = unique(ccUsers.map(r => notifyAddress(r)).filter(Boolean) as string[])
     .filter(e => toEmails.indexOf(e) === -1);
 
   if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {

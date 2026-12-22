@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { deptLabel } from "@/lib/roles";
+import { notifyAddress } from "@/lib/email-recipient";
 
 // ملخص التوريد اليومي لمدير كل قسم: بيجمع اللي اتوّرد في يوم معين، ويبعت لكل قسم إيميل لمديره (role = admin + department)
 
@@ -75,10 +76,10 @@ export async function sendDeliverySummaries(
     const to = Array.from(new Set(
       (managers ?? [])
         .filter(m => (m.department ?? "").toUpperCase() === g.dept.toUpperCase())
-        .map(m => (m.notify_email || m.email) as string)
+        .map(m => notifyAddress(m) as string)
         .filter(Boolean),
     ));
-    if (to.length === 0) { skipped.push({ dept: g.dept, reason: "لا يوجد مدير قسم بعنوان بريد إلكتروني" }); continue; }
+    if (to.length === 0) { skipped.push({ dept: g.dept, reason: "لا يوجد مدير قسم له بريد إشعارات" }); continue; }
 
     const label = deptLabel(g.dept);
     const subject = `توريد اليوم — ${label} — ${date}`;
