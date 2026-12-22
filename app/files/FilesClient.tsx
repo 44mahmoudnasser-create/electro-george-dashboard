@@ -11,6 +11,7 @@ import { SearchInput } from "@/components/ui/Filters";
 import { useToast } from "@/components/ui/Toast";
 import { Download, Send, FolderOpen, FileText, Clock, ArrowLeft } from "lucide-react";
 import { today } from "@/lib/utils";
+import FilesTabs from "./FilesTabs";
 
 type FileRow = {
   id: number; wo_id?: number; work_order_item_id?: number | null; file_name: string; file_type?: string;
@@ -150,6 +151,7 @@ export default function FilesClient({
             <Send className="size-3.5" />تسليم ملف
           </button>
         </>}
+        tabs={<FilesTabs current="register" />}
       />
 
       <PageBody>
