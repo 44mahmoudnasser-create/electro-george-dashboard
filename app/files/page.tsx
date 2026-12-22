@@ -7,7 +7,7 @@ import FileLibraryClient, { type FileLink } from "./FileLibraryClient";
 export const dynamic = "force-dynamic";
 
 // الملفات:
-// - مكتبة الملفات (الافتراضي): أدمن مكتب التصميم بيضيف مسار الملف ويختار الأقسام اللي تشوفه (062).
+// - مكتبة الملفات (الافتراضي): قسم مكتب التصميم بس بيضيف مسار الملف ويختار الأقسام اللي تشوفه (062).
 //   كل قسم بيشوف المتاح له بس (الداتابيز هي اللي بتفلتر).
 // - ?tab=register: سجل استلام وتسليم الملفات القديم.
 export default async function FilesPage({ searchParams }: { searchParams: { tab?: string } }) {
