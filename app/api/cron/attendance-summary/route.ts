@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import nodemailer from "nodemailer";
 import { deptLabel } from "@/lib/roles";
 
-// ملخص الحضور اليومي: إيميل واحد بس الساعة 4 العصر بتوقيت القاهرة
+// ملخص الحضور اليومي: إيميل واحد بس الساعة 9:30 الصبح بتوقيت القاهرة
 // بيتشغل من Vercel Cron (vercel.json)، وبيتأكد من الساعة قبل ما يبعت
 
 const esc = (s: string) =>
@@ -27,9 +27,9 @@ export async function GET(request: Request) {
 
   const { date, hour } = cairoNow();
   const force = new URL(request.url).searchParams.get("force") === "1";
-  // الكرون مرة واحدة 14:00 UTC = 4 العصر في الشتا و5 في الصيف (التوقيت الصيفي)، فبنقبل الساعتين للكرون بتاع Vercel بس
-  const fromVercelCron = (request.headers.get("user-agent") ?? "").startsWith("vercel-cron");
-  if (hour !== 16 && !(fromVercelCron && hour === 17) && !force) {
+  // الكرون مرتين: 07:30 UTC (= 9:30 في الشتا) و 06:30 UTC (= 9:30 في الصيف، التوقيت الصيفي).
+  // اللي يقع على الساعة 9 بتوقيت القاهرة بس هو اللي يبعت، والتاني بيتخطى — فالإيميل بيوصل مرة واحدة 9:30.
+  if (hour !== 9 && !force) {
     return NextResponse.json({ skipped: true, reason: `Cairo hour is ${hour}` });
   }
 

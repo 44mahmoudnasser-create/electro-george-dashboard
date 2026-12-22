@@ -431,7 +431,7 @@ export default function AttendanceClient({
         url: newPendingCount > 0 ? `/overtime?date=${date}`
           : newBayatPending > 0 ? `/overtime?kind=bayat&date=${date}`
           : "/attendance",
-        email: false,   // الإيميل بيتبعت مرة واحدة 4 العصر، مش مع كل تعديل
+        email: false,   // الإيميل بيتبعت مرة واحدة 9:30 الصبح، مش مع كل تعديل
       }),
     }).catch(() => {});
 
