@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "./supabase-server";
-import { isViewerRole, viewAsRole } from "./roles";
+import { isPlannerRole, isViewerRole, viewAsRole } from "./roles";
 
 export type ShellUserData = {
   id: string;
@@ -9,6 +9,7 @@ export type ShellUserData = {
   department: string | null;
   whPerms: string[];
   readOnly?: boolean;   // حساب "عرض فقط"
+  planner?: boolean;    // التخطيط: عرض فقط + تعديل أوامر العمل
 };
 
 // بيانات المستخدم اللي بتظهر في القائمة الجانبية (بتتجاب مرة واحدة في app/layout.tsx).
@@ -34,6 +35,7 @@ export async function getShellUser(): Promise<ShellUserData | null> {
       department: data?.department ?? null,
       whPerms: (perms ?? []).map(p => p.permission as string),
       readOnly: isViewerRole(role),
+      planner: isPlannerRole(role),
     };
   } catch {
     return null;

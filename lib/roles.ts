@@ -10,8 +10,8 @@ export const ROLE_LABEL: Record<string, string> = {
   matplanning: "تخطيط المواد",
   matspv: "مشرف المواد",
   purchase: "المشتريات",
-  planing: "عرض فقط",
-  planning: "عرض فقط",
+  planing: "التخطيط",
+  planning: "التخطيط",
   viewer: "عرض فقط",
 };
 
@@ -19,6 +19,9 @@ export const ROLE_LABEL: Record<string, string> = {
 // المنع الحقيقي في الداتابيز (058_viewer_read_only)، والمتصفح بيوقف طلبات الحفظ برسالة واضحة.
 export const VIEWER_ROLES = ["planing", "planning", "viewer"];
 export const isViewerRole = (role?: string | null) => !!role && VIEWER_ROLES.includes(role);
+// التخطيط: عرض فقط في كل السيستم، ما عدا بيانات أوامر العمل بيعدّلها (065_planning_edit_work_orders)
+export const PLANNER_ROLES = ["planing", "planning"];
+export const isPlannerRole = (role?: string | null) => !!role && PLANNER_ROLES.includes(role);
 // الدور اللي الصفحات بتتعامل بيه في العرض: "عرض فقط" بيشوف زي المدير
 export const viewAsRole = (role: string) => (isViewerRole(role) ? "manager" : role);
 

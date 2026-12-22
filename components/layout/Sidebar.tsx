@@ -22,6 +22,7 @@ export type CurrentUser = {
   department: string | null;
   whPerms?: string[];
   readOnly?: boolean;
+  planner?: boolean;
 };
 
 export function BrandMark({ className }: { className?: string }) {
@@ -236,7 +237,7 @@ export default function Sidebar({
             <span className={cn("min-w-0 flex-1", collapsed && "md:hidden")}>
               <span className="block truncate text-[13px] font-semibold leading-5 text-text">{displayName}</span>
               <span className="block truncate text-[11px] leading-4 text-subtext">
-                {user?.readOnly ? "عرض فقط" : roleLabel(user?.role ?? role)} · {deptLabel(user?.department)}
+                {user?.planner ? "التخطيط" : user?.readOnly ? "عرض فقط" : roleLabel(user?.role ?? role)} · {deptLabel(user?.department)}
               </span>
             </span>
             <ChevronsUpDown className={cn("size-4 shrink-0 text-muted", collapsed && "md:hidden")} />

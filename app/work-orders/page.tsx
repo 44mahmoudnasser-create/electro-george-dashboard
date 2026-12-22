@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { viewAsRole } from "@/lib/roles";
+import { isViewerRole, viewAsRole } from "@/lib/roles";
 import { getUserRole } from "@/lib/get-role";
 import { redirect } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -17,7 +17,7 @@ export default async function WorkOrdersPage() {
   const raw = (appUser?.department ?? "").trim().toLowerCase();
   const myCode = (deptRows ?? []).find((d: any) =>
     (d.aliases ?? []).some((a: string) => a.trim().toLowerCase() === raw))?.code ?? null;
-  const canCreate = role === "manager" || myCode === "DESIGN";
+  const canCreate = (role === "manager" && !isViewerRole(appUser?.role)) || myCode === "DESIGN";
   const { data: wos } = await supabase.from("work_orders").select("*").order("id", { ascending: false });
   const { data: items } = await supabase.from("work_order_items")
     .select("id, wo_id, item_no, description, qty, expected_delivery, plan_month")

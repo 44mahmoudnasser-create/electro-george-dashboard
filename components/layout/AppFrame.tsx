@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { supabase, setReadOnlyMode } from "@/lib/supabase";
-import { isViewerRole, viewAsRole } from "@/lib/roles";
+import { isPlannerRole, isViewerRole, viewAsRole } from "@/lib/roles";
 import Sidebar, { Avatar, BrandMark, type CurrentUser } from "./Sidebar";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -48,6 +48,7 @@ export default function AppFrame({
         department: data?.department ?? null,
         whPerms: (perms ?? []).map(p => p.permission as string),
         readOnly: isViewerRole(role),
+        planner: isPlannerRole(role),
       });
     };
 
@@ -60,7 +61,7 @@ export default function AppFrame({
   }, []);
 
   // حساب "عرض فقط": المتصفح بيوقف أي طلب حفظ أو تعديل قبل ما يتبعت
-  setReadOnlyMode(!!user?.readOnly);
+  setReadOnlyMode(!!user?.readOnly, !!user?.planner);
 
   if (BARE_PATHS.includes(pathname)) return <>{children}</>;
   return <Shell user={user} initialCollapsed={initialCollapsed}>{children}</Shell>;

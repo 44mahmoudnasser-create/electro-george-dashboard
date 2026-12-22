@@ -102,7 +102,7 @@ const emptyBomDraft = (): BomDraft => ({ s_no: "", qty: "1", unit: "", descripti
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
 
 export default function WODetailClient({
-  wo, productivity, files, purchases, initialProdItems, initialBomItems, deptStatus, myDeptCode, initialItems, initialTotalBom, isDesign, currentUserName, currentUserEmail, departmentAliases, role, department,
+  wo, productivity, files, purchases, initialProdItems, initialBomItems, deptStatus, myDeptCode, initialItems, initialTotalBom, isDesign, currentUserName, currentUserEmail, departmentAliases, role, department, readOnly = false,
 }: {
   wo: any; productivity: any[]; files: any[]; purchases: any[];
   initialProdItems: any[]; deptStatus: { item_id: number; department: string; status: string }[];
@@ -113,7 +113,7 @@ export default function WODetailClient({
   currentUserName: string;
   currentUserEmail: string;
   departmentAliases: { code: string; aliases: string[] }[];
-  initialBomItems: any[]; role: string; department: string | null;
+  initialBomItems: any[]; role: string; department: string | null; readOnly?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -121,6 +121,8 @@ export default function WODetailClient({
   const todayStr = today();
   const canManageLists = role === "manager";
   const isManager = role === "manager";
+  // التخطيط بيعدّل بيانات الأمر زي المدير، لكن الحذف وتسجيل الإنتاج والصرف للمدير الفعلي بس
+  const canOperate = isManager && !readOnly;
   // فورم إضافة البند وزرار حذفه: مكتب التصميم بس (المدير حتى لو قسمه تصميم مايشوفهمش)
   const isDesignOnly = isDesign && !isManager;
   // بيانات الأمر (الحالة، الأولوية، التسليم، شهر الخطة، العميل، المشروع، الوصف): المدير بس، ومكتب التصميم مايعدلهاش بعد الإنشاء
@@ -157,7 +159,7 @@ export default function WODetailClient({
   };
   // الصرف: المدير أي بند، والباقي بنود قسمه بس
   const canDispense = (it: any) =>
-    isManager || (myDeptCode !== null && resolveDeptCode(it.department) === myDeptCode);
+    canOperate || (myDeptCode !== null && resolveDeptCode(it.department) === myDeptCode);
 
   /* ─────────── بيانات الأمر (تعديل) ─────────── */
   // الحالة والأولوية والتسليم وشهر الخطة بقوا على البند (مش على الأمر)
@@ -634,7 +636,7 @@ export default function WODetailClient({
           {prodItems.length > 0 && <>{" · "}الإنجاز: <span className="tabular-nums text-text">{prodTotals.assembly}/{prodTotals.qty}</span> تجميع</>}
         </>}
         actions={<>
-          {isManager && (
+          {canOperate && (
             <button type="button" onClick={() => setDelOpen(true)} className="eg-btn-danger-soft eg-btn-sm">
               <Trash2 className="size-3.5" />حذف الأمر
             </button>
@@ -1065,8 +1067,8 @@ export default function WODetailClient({
                                       <span className={cn("tabular-nums", remaining <= 0 ? "font-semibold text-success" : "text-text")}>
                                         {fmt(produced)}/{fmt(it.qty)}
                                       </span>
-                                      <button type="button" onClick={() => openLogStage(it, s.key)} disabled={!canLog || !isManager}
-                                        title={isManager ? undefined : "للمدير فقط"}
+                                      <button type="button" onClick={() => openLogStage(it, s.key)} disabled={!canLog || !canOperate}
+                                        title={canOperate ? undefined : "للمدير فقط"}
                                         className="eg-btn-subtle eg-btn-xs text-accent hover:bg-accent/10 hover:text-accent disabled:text-muted disabled:hover:bg-transparent">
                                         تسجيل
                                       </button>

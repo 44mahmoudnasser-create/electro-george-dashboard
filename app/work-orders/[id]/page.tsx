@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function WODetailPage({ params }: { params: { id: string } }) {
   const supabase = createSupabaseServerClient();
-  const { user, role, department } = await getUserRole();
+  const { user, role, department, readOnly } = await getUserRole();
   if (!user) redirect("/login");
 
   const woId = parseInt(params.id);
@@ -73,6 +73,7 @@ export default async function WODetailPage({ params }: { params: { id: string } 
         isDesign={myDeptCode === "DESIGN"}
         departmentAliases={(departmentRows ?? []) as any[]}
         role={role}
+        readOnly={readOnly}
         department={department}
       />
     </AppShell>
