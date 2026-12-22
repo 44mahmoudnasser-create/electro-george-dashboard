@@ -367,6 +367,9 @@ export default function SheetMonitoringClient({
     const { data, error } = await supabase.rpc("set_sheet_route", { p_item_ids: routeTargets, p_route: route });
     if (error) { setRouteSaving(false); setRouteError(error.message); return; }
     const res = data as { route: Stage[]; updated: number[]; skipped: { id: number; description: string }[] };
+    if (!res.updated.length && !res.skipped.length) {
+      setRouteSaving(false); setRouteError("لم يُحفظ المسار — البنود غير موجودة، حدّث الصفحة وحاول مرة أخرى"); return;
+    }
     const updated = new Set(res.updated);
     setItems(prev => prev.map(it => updated.has(it.id) ? { ...it, sheet_route: res.route } : it));
 
