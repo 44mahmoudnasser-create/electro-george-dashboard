@@ -17,6 +17,18 @@ export const STAGES: { key: Stage; label: string }[] = [
 ];
 export const STAGE_LABEL = Object.fromEntries(STAGES.map(s => [s.key, s.label])) as Record<Stage, string>;
 
+// نوع الماكينة بيحدد أنواع الأعطال بتاعتها، وstage هي المرحلة اللي بتشتغل فيها
+export type MachineType = "punch" | "laser" | "shear" | "press_brake" | "welding";
+export const MACHINE_TYPES: { key: MachineType; label: string; stage: Stage }[] = [
+  { key: "punch",       label: "Punch",       stage: "punch" },
+  { key: "laser",       label: "Laser",       stage: "cut" },
+  { key: "shear",       label: "Shear",       stage: "cut" },
+  { key: "press_brake", label: "Press Brake", stage: "bend" },
+  { key: "welding",     label: "Welding",     stage: "weld" },
+];
+export const MACHINE_TYPE_LABEL = Object.fromEntries(MACHINE_TYPES.map(m => [m.key, m.label])) as Record<MachineType, string>;
+export const stageOfType = (t: MachineType | "") => MACHINE_TYPES.find(m => m.key === t)?.stage ?? null;
+
 export type WO = { wo_number: string; status: string; priority: string | null; expected_delivery: string | null };
 export type QueueItem = {
   id: number;
@@ -31,7 +43,7 @@ export type QueueItem = {
   sort_order: number | null;
   work_order?: WO | WO[] | null;
 };
-export type Machine = { id: number; name: string; department: string; notes: string | null; active: boolean; stage: Stage | null };
+export type Machine = { id: number; name: string; department: string; notes: string | null; active: boolean; stage: Stage | null; machine_type: MachineType | null };
 export type Substage = { id?: number; production_item_id: number; stage: string; qty_done: number };
 export type StageInfo = { done: number; available: number; waiting: number; pending: number; prevStage: Stage | null };
 

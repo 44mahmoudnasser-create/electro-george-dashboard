@@ -13,8 +13,8 @@ import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import SheetMachinesTab from "./SheetMachinesTab";
 import {
-  RouteChips, STAGES, STAGE_LABEL, WoCell, compareItems, fmt, getWO, isLate, routeOf,
-  type Machine, type QueueItem, type Stage, type StageInfo, type Substage,
+  MACHINE_TYPES, RouteChips, STAGES, STAGE_LABEL, WoCell, compareItems, fmt, getWO, isLate, routeOf, stageOfType,
+  type Machine, type MachineType, type QueueItem, type Stage, type StageInfo, type Substage,
 } from "./shared";
 import {
   Scissors, Settings, Plus, Route, Layers, AlertTriangle, RefreshCw, Info, Check,
@@ -30,10 +30,10 @@ type LogTarget = { item: QueueItem; mode: "stage"; stage: Stage } | { item: Queu
 /* ═══════════════════════ الكومبوننت ═══════════════════════ */
 
 export default function SheetMonitoringClient({
-  initialItems, initialMachines, initialSubstages, initialLockedIds, machineRequired,
+  initialItems, initialMachines, initialSubstages, initialLockedIds, machineRequired, canLog, canManageTypes,
 }: {
   initialItems: QueueItem[]; initialMachines: Machine[]; initialSubstages: Substage[];
-  initialLockedIds: number[]; machineRequired: boolean;
+  initialLockedIds: number[]; machineRequired: boolean; canLog: boolean; canManageTypes: boolean;
 }) {
   const toast = useToast();
   const [items, setItems] = useState(initialItems);
@@ -354,6 +354,7 @@ export default function SheetMonitoringClient({
   const [machinesOpen, setMachinesOpen] = useState(false);
   const [newMachineName, setNewMachineName] = useState("");
   const [newMachineStage, setNewMachineStage] = useState<"" | Stage>("");
+  const [newMachineType, setNewMachineType] = useState<"" | MachineType>("");
   const [addingMachine, setAddingMachine] = useState(false);
 
   const addMachine = async (e?: React.FormEvent) => {
@@ -361,12 +362,12 @@ export default function SheetMonitoringClient({
     if (!newMachineName.trim() || addingMachine) return;
     setAddingMachine(true);
     const { data, error } = await supabase.from("machines")
-      .insert({ name: newMachineName.trim(), department: "SHEET", stage: newMachineStage || null })
-      .select("id, name, department, notes, active, stage").single();
+      .insert({ name: newMachineName.trim(), department: "SHEET", stage: newMachineStage || null, machine_type: newMachineType || null })
+      .select("id, name, department, notes, active, stage, machine_type").single();
     setAddingMachine(false);
     if (error) { toast.error(error.message); return; }
     setMachines(prev => [...prev, data as Machine].sort((a, b) => a.name.localeCompare(b.name)));
-    setNewMachineName(""); setNewMachineStage("");
+    setNewMachineName(""); setNewMachineStage(""); setNewMachineType("");
     toast.success("تمت إضافة الآلة");
   };
 
@@ -454,6 +455,7 @@ export default function SheetMonitoringClient({
 
         {tab === "machines" ? (
           <SheetMachinesTab machines={machines} queue={queue} stageInfo={stageInfo} refreshKey={refreshKey}
+            canLog={canLog} canManageTypes={canManageTypes}
             onLog={(item, stage, machineId) => openLog({ item, mode: "stage", stage }, machineId)}
             onManage={() => setMachinesOpen(true)} />
         ) : <>
@@ -810,12 +812,17 @@ export default function SheetMonitoringClient({
       </Modal>
 
       {/* ── مودال المكن ── */}
-      <Modal open={machinesOpen} onClose={() => setMachinesOpen(false)} title="إدارة آلات الصاج">
+      <Modal open={machinesOpen} onClose={() => setMachinesOpen(false)} title="إدارة آلات الصاج" size="lg">
         <div className="space-y-4">
           <form onSubmit={addMachine} className="flex flex-col gap-2 sm:flex-row">
             <input value={newMachineName} onChange={e => setNewMachineName(e.target.value)}
               aria-label="اسم الآلة الجديدة" className="eg-input min-w-0 sm:flex-1" placeholder="اسم الآلة الجديدة" />
             <div className="flex gap-2">
+              <select value={newMachineType} aria-label="نوع الآلة" className="eg-select min-w-0 flex-1 sm:w-32 sm:flex-none"
+                onChange={e => { const t = e.target.value as "" | MachineType; setNewMachineType(t); setNewMachineStage(stageOfType(t) ?? ""); }}>
+                <option value="">نوع الآلة</option>
+                {MACHINE_TYPES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
               <select value={newMachineStage} onChange={e => setNewMachineStage(e.target.value as "" | Stage)}
                 aria-label="مرحلة الآلة" className="eg-select min-w-0 flex-1 sm:w-32 sm:flex-none">
                 <option value="">كل المراحل</option>
@@ -832,6 +839,14 @@ export default function SheetMonitoringClient({
               {machines.map(m => (
                 <div key={m.id} className="flex items-center gap-2 rounded-lg border border-border/60 bg-card2/50 px-3 py-2">
                   <span className={cn("min-w-0 flex-1 truncate text-sm", m.active ? "text-text" : "text-subtext line-through")}>{m.name}</span>
+                  <select value={m.machine_type ?? ""} aria-label={`نوع ${m.name}`} className="eg-select eg-input-sm w-28"
+                    onChange={e => {
+                      const t = (e.target.value || null) as MachineType | null;
+                      updateMachine(m, t ? { machine_type: t, stage: stageOfType(t) } : { machine_type: null });
+                    }}>
+                    <option value="">بدون نوع</option>
+                    {MACHINE_TYPES.map(t => <option key={t.key} value={t.key}>{t.label}</option>)}
+                  </select>
                   <select value={m.stage ?? ""} onChange={e => updateMachine(m, { stage: (e.target.value || null) as Stage | null })}
                     aria-label={`مرحلة ${m.name}`} className="eg-select eg-input-sm w-28">
                     <option value="">كل المراحل</option>

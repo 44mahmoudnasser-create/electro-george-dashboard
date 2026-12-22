@@ -12,7 +12,7 @@ const chunks = <T,>(arr: T[]) =>
 
 export default async function SheetMonitoringPage() {
   const supabase = createSupabaseServerClient();
-  const { user, role, department } = await getUserRole();
+  const { user, role, department, readOnly } = await getUserRole();
   if (!user) redirect("/login");
 
   const isManager = role === "manager";
@@ -45,7 +45,7 @@ export default async function SheetMonitoringPage() {
   // كل مكن الصاج (الفعّال والمعطّل) — الفلترة في الواجهة
   const { data: machines } = await supabase
     .from("machines")
-    .select("id, name, department, notes, active, stage")
+    .select("id, name, department, notes, active, stage, machine_type")
     .eq("department", "SHEET")
     .order("name");
 
@@ -63,6 +63,8 @@ export default async function SheetMonitoringPage() {
         initialSubstages={substages}
         initialLockedIds={Array.from(lockedIds)}
         machineRequired={!!settingRow?.value}
+        canLog={!readOnly}
+        canManageTypes={isManager && !readOnly}
       />
     </AppShell>
   );

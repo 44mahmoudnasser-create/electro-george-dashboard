@@ -7,7 +7,8 @@ import EmptyState from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { FilterChip } from "@/components/ui/Filters";
 import { useToast } from "@/components/ui/Toast";
-import { AlertTriangle, History, Hammer, Settings } from "lucide-react";
+import { AlertTriangle, CheckCircle2, History, Hammer, Settings, TriangleAlert } from "lucide-react";
+import { DowntimeLog, DowntimeModal, DowntimeTypesModal, fmtDuration, useDowntime, type Downtime } from "./downtime";
 import {
   STAGES, STAGE_LABEL, WoCell, compareItems, fmt, getWO, isLate, routeOf,
   type Machine, type QueueItem, type Stage, type StageInfo,
@@ -76,12 +77,14 @@ async function fetchLogs(from: string, to: string): Promise<LogRow[]> {
 }
 
 export default function SheetMachinesTab({
-  machines, queue, stageInfo, refreshKey, onLog, onManage,
+  machines, queue, stageInfo, refreshKey, canLog, canManageTypes, onLog, onManage,
 }: {
   machines: Machine[];
   queue: QueueItem[];
   stageInfo: (it: QueueItem, stage: Stage) => StageInfo | null;
   refreshKey: unknown;   // بيتغير مع أي تسجيل جديد، فالسجل بيتحمّل تاني
+  canLog: boolean;
+  canManageTypes: boolean;
   onLog: (item: QueueItem, stage: Stage, machineId: number) => void;
   onManage: () => void;
 }) {
@@ -92,6 +95,10 @@ export default function SheetMachinesTab({
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const rangeOk = !!from && !!to && from <= to;
+  const downtime = useDowntime(from, to, rangeOk);
+  const [stopTarget, setStopTarget] = useState<{ machine: Machine; row: Downtime | null } | null>(null);
+  const [typesOpen, setTypesOpen] = useState(false);
+  const [ending, setEnding] = useState<number | null>(null);
   useEffect(() => { setLogs(null); }, [from, to]);
   useEffect(() => {
     if (!rangeOk) return;
@@ -169,13 +176,15 @@ export default function SheetMachinesTab({
         {ordered.map(m => {
           const on = m.id === machine.id;
           const pieces = readyFor(m).reduce((a, r) => a + r.available, 0);
+          const stop = downtime.openByMachine.get(m.id);
           return (
-            <button key={m.id} type="button" onClick={() => setSelectedId(m.id)} aria-pressed={on}
-              className={cn("eg-card flex w-full flex-col gap-3 !p-4 text-start transition-colors hover:border-border-strong hover:bg-card2/40",
-                on && "!border-accent/50 bg-accent/[0.04] ring-1 ring-accent/30", !m.active && "opacity-60")}>
+            <div key={m.id} className={cn("eg-card overflow-hidden !p-0 transition-colors hover:border-border-strong",
+              stop && "!border-danger/50", on && "!border-accent/50 bg-accent/[0.04] ring-1 ring-accent/30", !m.active && "opacity-60")}>
+            <button type="button" onClick={() => setSelectedId(m.id)} aria-pressed={on}
+              className="flex w-full flex-col gap-3 p-4 text-start hover:bg-card2/40">
               <span className="flex w-full items-center justify-between gap-2">
                 <span dir="auto" className={cn("min-w-0 truncate text-sm font-semibold", on ? "text-accent" : "text-text")}>{m.name}</span>
-                {m.active
+                {stop ? <Badge label="متوقفة" tone="danger" /> : m.active
                   ? <Badge label={m.stage ? STAGE_LABEL[m.stage] : "كل المراحل"} tone="neutral" dot={false} />
                   : <Badge label="معطّلة" tone="danger" dot={false} />}
               </span>
@@ -190,6 +199,28 @@ export default function SheetMachinesTab({
                 </span>
               </span>
             </button>
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2 text-xs">
+                {stop ? (
+                  <span className="min-w-0 text-danger">
+                    <bdi className="font-semibold">{downtime.typeName(stop.type_id)}</bdi> · منذ{" "}
+                    <span className="tabular-nums">{fmtDuration(downtime.now - new Date(stop.started_at).getTime())}</span>
+                  </span>
+                ) : (
+                  <span className="text-subtext">توقف {periodLabel}: <span className="font-semibold tabular-nums text-text">
+                    {downtime.rows ? fmtDuration(downtime.totalFor(m.id)) : "…"}</span></span>
+                )}
+                {canLog && (stop ? (
+                  <button type="button" disabled={ending === stop.id} className="eg-btn-success eg-btn-xs"
+                    onClick={async () => { setEnding(stop.id); await downtime.endStop(stop); setEnding(null); }}>
+                    <CheckCircle2 className="size-3.5" />إنهاء العطل
+                  </button>
+                ) : m.active && (
+                  <button type="button" onClick={() => setStopTarget({ machine: m, row: null })} className="eg-btn-danger-soft eg-btn-xs">
+                    <TriangleAlert className="size-3.5" />تسجيل عطل
+                  </button>
+                ))}
+              </div>
+            </div>
           );
         })}
       </div>
@@ -243,6 +274,20 @@ export default function SheetMachinesTab({
         )}
       </section>
 
+      {/* سجل الأعطال */}
+      <section className="eg-card overflow-hidden !p-0">
+        <SectionHead icon={TriangleAlert} title="سجل الأعطال" machine={machine.name}
+          summary={downtime.rows ? `إجمالي التوقف ${periodLabel}: ${fmtDuration(downtime.totalFor(machine.id))}` : undefined}
+          action={canManageTypes && (
+            <button type="button" onClick={() => setTypesOpen(true)} className="eg-btn-ghost eg-btn-xs">
+              <Settings className="size-3.5" />أنواع الأعطال
+            </button>
+          )} />
+        <DowntimeLog data={downtime} machine={machine} canLog={canLog} onEdit={row => setStopTarget({ machine, row })} />
+      </section>
+      <DowntimeModal target={stopTarget} types={downtime.types} onClose={() => setStopTarget(null)} onSaved={downtime.reload} />
+      <DowntimeTypesModal open={typesOpen} onClose={() => setTypesOpen(false)} types={downtime.types} onChanged={downtime.loadTypes} />
+
       {/* سجل الآلة */}
       <section className="eg-card overflow-hidden !p-0">
         <SectionHead icon={History} title="سجل الإنتاج" machine={machine.name}
@@ -282,14 +327,15 @@ export default function SheetMachinesTab({
   );
 }
 
-function SectionHead({ icon: Icon, title, machine, summary }: {
-  icon: typeof History; title: string; machine: string; summary?: string;
+function SectionHead({ icon: Icon, title, machine, summary, action }: {
+  icon: typeof History; title: string; machine: string; summary?: string; action?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3">
       <Icon className="size-4 text-muted" />
       <h2 className="text-sm font-semibold text-text">{title} — <bdi>{machine}</bdi></h2>
       {summary && <span className="ms-auto text-xs tabular-nums text-subtext">{summary}</span>}
+      {action}
     </div>
   );
 }
