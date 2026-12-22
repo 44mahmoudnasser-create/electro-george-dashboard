@@ -16,6 +16,7 @@ import { StatCard, ProgressBar } from "@/components/ui/StatCard";
 import { Tabs, type TabItem } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { ROUTES } from "@/lib/routes";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as ChartTooltip, CartesianGrid } from "recharts";
 import { Pencil, Trash2, Save, Check, CalendarCheck } from "lucide-react";
 import CustodyPanel, { type CustodyRow, type ToolLite, type ItemLite } from "./CustodyPanel";
@@ -532,7 +533,13 @@ export default function TechDetailClient({
               </select>
             </Field>
             <Field label="خط السير">
-              <input value={form.route} onChange={e => setForm(f => ({ ...f, route: e.target.value }))} className="eg-input" />
+              <select value={form.route} onChange={e => setForm(f => ({ ...f, route: e.target.value }))} className="eg-select">
+                <option value="">— بدون —</option>
+                {ROUTES.map(r => <option key={r} value={r}>{r}</option>)}
+                {form.route && !(ROUTES as readonly string[]).includes(form.route) && (
+                  <option value={form.route}>{form.route} (قديم — اختار من القائمة)</option>
+                )}
+              </select>
             </Field>
           </div>
           <Field label={<SkillsLabel count={form.skill_ids.length} />}>

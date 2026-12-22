@@ -2,6 +2,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ROUTES } from "@/lib/routes";
 import { supabase } from "@/lib/supabase";
 import { deptLabel, initials } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -190,8 +191,11 @@ export default function TechniciansClient({
               </select>
             </Field>
             <Field label="خط السير">
-              <input value={form.route} onChange={e => setForm(f => ({ ...f, route: e.target.value }))}
-                className="eg-input" placeholder="مثال: كرداسة" />
+              <select value={form.route} onChange={e => setForm(f => ({ ...f, route: e.target.value }))} className="eg-select">
+                <option value="">— بدون —</option>
+                {ROUTES.map(r => <option key={r} value={r}>{r}</option>)}
+                
+              </select>
             </Field>
           </div>
           {role === "manager" && (
