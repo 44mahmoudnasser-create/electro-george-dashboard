@@ -34,25 +34,25 @@ create unique index if not exists downtime_types_name_uq
   on public.downtime_types (lower(btrim(name)), coalesce(machine_type, ''));
 
 insert into public.downtime_types (name, machine_type, sort_order) values
-  ('Mechanical', null, 1),
-  ('Electrical', null, 2),
-  ('Hydraulic / Pneumatic', null, 3),
-  ('Planned Maintenance', null, 4),
-  ('No Operator', null, 5),
-  ('No Material / Order', null, 6),
-  ('Setup / Change Job', null, 7),
-  ('Quality / Rework', null, 8),
-  ('Other', null, 999),
-  ('Tool Change / Damage', 'punch', 1),
-  ('Sheet Jam / Clamp Fault', 'punch', 2),
-  ('Nozzle / Lens / Beam', 'laser', 1),
-  ('Gas / Chiller / Extraction', 'laser', 2),
-  ('Blade Change / Adjustment', 'shear', 1),
-  ('Back Gauge Fault', 'shear', 2),
-  ('Die Change / Angle Adjustment', 'press_brake', 1),
-  ('Back Gauge Fault', 'press_brake', 2),
-  ('Wire / Gas / Tip Change', 'welding', 1),
-  ('Welding Machine / Cooling Fault', 'welding', 2)
+  ('عطل ميكانيكي', null, 1),
+  ('عطل كهربائي', null, 2),
+  ('هيدروليك / هواء', null, 3),
+  ('صيانة مخططة / نظافة', null, 4),
+  ('عدم وجود مشغّل', null, 5),
+  ('عدم وجود خامة / أمر شغل', null, 6),
+  ('تجهيز / تغيير شغلة', null, 7),
+  ('جودة / إعادة تشغيل', null, 8),
+  ('أخرى', null, 999),
+  ('تغيير / تلف العدة', 'punch', 1),
+  ('انحشار الصاج / عطل الكلامب', 'punch', 2),
+  ('النوزل / العدسة / ضبط الشعاع', 'laser', 1),
+  ('الغاز / التشيلر / الشفط', 'laser', 2),
+  ('تغيير / ضبط السكينة', 'shear', 1),
+  ('عطل المحدد الخلفي', 'shear', 2),
+  ('تغيير الإسطمبة / ضبط الزاوية', 'press_brake', 1),
+  ('عطل المحدد الخلفي', 'press_brake', 2),
+  ('تغيير السلك / الغاز / التيب', 'welding', 1),
+  ('عطل ماكينة اللحام / التبريد', 'welding', 2)
 on conflict do nothing;
 
 /* ─────────── السجل ─────────── */

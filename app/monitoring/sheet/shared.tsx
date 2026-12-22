@@ -20,11 +20,11 @@ export const STAGE_LABEL = Object.fromEntries(STAGES.map(s => [s.key, s.label]))
 // نوع الماكينة بيحدد أنواع الأعطال بتاعتها، وstage هي المرحلة اللي بتشتغل فيها
 export type MachineType = "punch" | "laser" | "shear" | "press_brake" | "welding";
 export const MACHINE_TYPES: { key: MachineType; label: string; stage: Stage }[] = [
-  { key: "punch",       label: "Punch",       stage: "punch" },
-  { key: "laser",       label: "Laser",       stage: "cut" },
-  { key: "shear",       label: "Shear",       stage: "cut" },
-  { key: "press_brake", label: "Press Brake", stage: "bend" },
-  { key: "welding",     label: "Welding",     stage: "weld" },
+  { key: "punch",       label: "بنش",       stage: "punch" },
+  { key: "laser",       label: "ليزر",       stage: "cut" },
+  { key: "shear",       label: "مقص",       stage: "cut" },
+  { key: "press_brake", label: "ثني", stage: "bend" },
+  { key: "welding",     label: "لحام",     stage: "weld" },
 ];
 export const MACHINE_TYPE_LABEL = Object.fromEntries(MACHINE_TYPES.map(m => [m.key, m.label])) as Record<MachineType, string>;
 export const stageOfType = (t: MachineType | "") => MACHINE_TYPES.find(m => m.key === t)?.stage ?? null;
