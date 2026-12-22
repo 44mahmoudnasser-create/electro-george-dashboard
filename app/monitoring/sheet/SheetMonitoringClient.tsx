@@ -1,9 +1,7 @@
 "use client";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { PRIORITY_RANK } from "@/lib/status";
-import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import Modal from "@/components/ui/Modal";
 import Field, { FormError } from "@/components/ui/Field";
@@ -11,7 +9,13 @@ import Spinner from "@/components/ui/Spinner";
 import Tooltip from "@/components/ui/Tooltip";
 import { Page, PageHeader, PageBody } from "@/components/ui/Page";
 import { FilterChip, SearchInput } from "@/components/ui/Filters";
+import { Tabs } from "@/components/ui/Tabs";
 import { useToast } from "@/components/ui/Toast";
+import SheetMachinesTab from "./SheetMachinesTab";
+import {
+  RouteChips, STAGES, STAGE_LABEL, WoCell, compareItems, fmt, getWO, isLate, routeOf,
+  type Machine, type QueueItem, type Stage, type StageInfo, type Substage,
+} from "./shared";
 import {
   Scissors, Settings, Plus, Route, Layers, AlertTriangle, RefreshCw, Info, Check,
   CheckCircle2, Circle, ChevronLeft, Hourglass, Lock, PackageCheck,
@@ -19,41 +23,9 @@ import {
 
 /* ═══════════════════════ أنواع وثوابت ═══════════════════════ */
 
-type Stage = "punch" | "cut" | "bend" | "weld";
 type View = "total" | Stage;
 
-// الترتيب ده هو ترتيب التصنيع الثابت — المسار دايمًا بيتخزن بيه
-const STAGES: { key: Stage; label: string }[] = [
-  { key: "punch", label: "البنش" },
-  { key: "cut",   label: "المقص" },
-  { key: "bend",  label: "الثني" },
-  { key: "weld",  label: "اللحام" },
-];
-const STAGE_LABEL = Object.fromEntries(STAGES.map(s => [s.key, s.label])) as Record<Stage, string>;
-
-type WO = { wo_number: string; status: string; priority: string | null; expected_delivery: string | null };
-type QueueItem = {
-  id: number;
-  work_order_id: number;
-  qty: number;
-  description: string;
-  part_no: string | null;
-  sheet_steel: string | null;
-  thickness: string | null;
-  qty_sheet: number;
-  sheet_route: Stage[] | null;
-  sort_order: number | null;
-  work_order?: WO | WO[] | null;
-};
-type Machine = { id: number; name: string; department: string; notes: string | null; active: boolean; stage: Stage | null };
-type Substage = { id?: number; production_item_id: number; stage: string; qty_done: number };
 type LogTarget = { item: QueueItem; mode: "stage"; stage: Stage } | { item: QueueItem; mode: "direct" };
-
-const getWO = (it: QueueItem): WO | undefined =>
-  (Array.isArray(it.work_order) ? it.work_order[0] : it.work_order) ?? undefined;
-const routeOf = (it: QueueItem): Stage[] => it.sheet_route ?? [];
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, ""));
-const today = () => new Date().toISOString().slice(0, 10);
 
 /* ═══════════════════════ الكومبوننت ═══════════════════════ */
 
@@ -69,6 +41,7 @@ export default function SheetMonitoringClient({
   const [substages, setSubstages] = useState(initialSubstages);
   const [lockedIds, setLockedIds] = useState(() => new Set(initialLockedIds));
 
+  const [tab, setTab] = useState<"queue" | "machines">("queue");
   const [view, setView] = useState<View>("total");
   const [search, setSearch] = useState("");
   const [woFilter, setWoFilter] = useState("الكل");
@@ -98,7 +71,7 @@ export default function SheetMonitoringClient({
   const doneOf = (id: number, stage: Stage) => doneMap.get(`${id}:${stage}`) ?? 0;
 
   // حالة البند في مرحلة: المتاح = اللي خلص من المرحلة اللي قبلها في المسار − اللي اتعمل هنا
-  const stageInfo = (it: QueueItem, stage: Stage) => {
+  const stageInfo = useCallback((it: QueueItem, stage: Stage): StageInfo | null => {
     const route = routeOf(it);
     const idx = route.indexOf(stage);
     if (idx < 0) return null;
@@ -107,13 +80,10 @@ export default function SheetMonitoringClient({
     const available = Math.max(0, prevDone - done);
     const pending = Math.max(0, it.qty - done);
     return { done, available, waiting: Math.max(0, pending - available), pending, prevStage: idx > 0 ? route[idx - 1] : null };
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneMap]);
 
   const remainingTotal = (it: QueueItem) => Math.max(0, (it.qty ?? 0) - (it.qty_sheet ?? 0));
-  const isLate = (it: QueueItem) => {
-    const d = getWO(it)?.expected_delivery;
-    return !!d && d < today();
-  };
 
   const queue = useMemo(() => items.filter(it => remainingTotal(it) > 0), [items]);
 
@@ -168,17 +138,7 @@ export default function SheetMonitoringClient({
       }
       return true;
     });
-    // الأولوية ← تاريخ التسليم ← رقم الأمر ← ترتيب البند
-    return list.sort((a, b) => {
-      const wa = getWO(a), wb = getWO(b);
-      const pa = PRIORITY_RANK[wa?.priority ?? "متوسطة"] ?? 2, pb = PRIORITY_RANK[wb?.priority ?? "متوسطة"] ?? 2;
-      if (pa !== pb) return pa - pb;
-      const da = wa?.expected_delivery ?? "9999", db = wb?.expected_delivery ?? "9999";
-      if (da !== db) return da < db ? -1 : 1;
-      const na = wa?.wo_number ?? "", nb = wb?.wo_number ?? "";
-      if (na !== nb) return na.localeCompare(nb);
-      return (a.sort_order ?? a.id) - (b.sort_order ?? b.id);
-    });
+    return list.sort(compareItems);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue, doneMap, view, showWaiting, noRouteOnly, woFilter, materialFilter, thicknessFilter, lateOnly, search]);
 
@@ -229,11 +189,11 @@ export default function SheetMonitoringClient({
   const machinesForLog = machines.filter(m =>
     m.active && (logTarget?.mode !== "stage" || !m.stage || m.stage === logTarget.stage));
 
-  const openLog = (t: LogTarget) => {
+  const openLog = (t: LogTarget, machineId?: number) => {
     setLogTarget(t); setLogQty(""); setLogNote(""); setLogError("");
     // لو فيه مكنة واحدة بس للمرحلة نختارها تلقائي
     const ms = machines.filter(m => m.active && (t.mode !== "stage" || !m.stage || m.stage === t.stage));
-    setLogMachineId(ms.length === 1 ? String(ms[0].id) : "");
+    setLogMachineId(machineId ? String(machineId) : ms.length === 1 ? String(ms[0].id) : "");
   };
 
   const submitLog = async (e?: React.FormEvent) => {
@@ -444,6 +404,8 @@ export default function SheetMonitoringClient({
 
   /* ═══════════════════════ العرض ═══════════════════════ */
 
+  // أي تسجيل (من هنا أو من جهاز تاني) بيغيّر البنود أو العدادات
+  const refreshKey = useMemo(() => ({ items, substages }), [items, substages]);
   const viewLabel = view === "total" ? "الإجمالي" : STAGE_LABEL[view];
   const colCount = view === "total" ? 11 : 10;
   const visiblePieces = visible.reduce((a, it) => a + piecesFor(it), 0);
@@ -471,6 +433,12 @@ export default function SheetMonitoringClient({
             <Settings className="size-3.5" />إدارة الآلات
           </button>
         }
+        tabs={
+          <Tabs value={tab} onChange={setTab} ariaLabel="أقسام متابعة الصاج" items={[
+            { value: "queue", label: "المتابعة", icon: <Layers className="size-3.5" /> },
+            { value: "machines", label: "الآلات", count: machines.length, icon: <Settings className="size-3.5" /> },
+          ]} />
+        }
       />
 
       <PageBody>
@@ -484,6 +452,11 @@ export default function SheetMonitoringClient({
           </div>
         )}
 
+        {tab === "machines" ? (
+          <SheetMachinesTab machines={machines} queue={queue} stageInfo={stageInfo} refreshKey={refreshKey}
+            onLog={(item, stage, machineId) => openLog({ item, mode: "stage", stage }, machineId)}
+            onManage={() => setMachinesOpen(true)} />
+        ) : <>
         {/* كروت المراحل — كل كارت بيغيّر العرض */}
         <div className="eg-stagger grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-6">
           <StageCard
@@ -682,6 +655,7 @@ export default function SheetMonitoringClient({
             </div>
           </div>
         )}
+        </>}
       </PageBody>
 
       {/* ── مودال تسجيل الكل ── */}
@@ -935,57 +909,5 @@ function StageCard({ active, onClick, title, main, mainLabel, second, secondLabe
       </div>
       {extra && <div className="mt-auto pt-2.5 text-[11px] leading-4">{extra}</div>}
     </button>
-  );
-}
-
-// خلية أمر الشغل: الرقم + الأولوية + تاريخ التسليم (أحمر لو متأخر)
-function WoCell({ wo, late }: { wo?: WO; late: boolean }) {
-  return (
-    <>
-      <div className="font-mono text-[13px] font-semibold text-accent">{wo?.wo_number ?? "—"}</div>
-      {(wo?.priority || wo?.expected_delivery) && (
-        <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap">
-          {wo?.priority && <Badge label={wo.priority} dot={false} />}
-          {wo?.expected_delivery && (
-            <span className={cn("text-[11px]", late ? "font-semibold text-danger" : "text-subtext")}>
-              {late ? "متأخر · " : ""}<span className="tabular-nums">{wo.expected_delivery}</span>
-            </span>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
-function RouteChips({ route, qty, doneOf, current }: {
-  route: Stage[]; qty: number; doneOf: (s: Stage) => number; current: Stage | null;
-}) {
-  if (route.length === 0) return <Badge label="بدون مسار" tone="warning" dot={false} />;
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {route.map((s, i) => {
-        const done = doneOf(s);
-        const full = done >= qty;
-        const tone = full
-          ? "bg-success/10 text-success ring-success/25"
-          : done > 0 ? "bg-accent/10 text-accent ring-accent/25" : "bg-card2 text-subtext ring-border";
-        return (
-          <Fragment key={s}>
-            {i > 0 && <ChevronLeft aria-hidden className="size-3 shrink-0 text-muted" />}
-            <span
-              aria-current={current === s ? "step" : undefined}
-              className={cn(
-                "inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] leading-4 ring-1 ring-inset",
-                tone,
-                current === s && "font-semibold ring-accent",
-              )}
-            >
-              {STAGE_LABEL[s]}
-              <span className="tabular-nums">{fmt(done)}/{fmt(qty)}</span>
-            </span>
-          </Fragment>
-        );
-      })}
-    </div>
   );
 }
