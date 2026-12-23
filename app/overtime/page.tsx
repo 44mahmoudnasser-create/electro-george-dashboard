@@ -5,13 +5,13 @@ import AppShell from "@/components/layout/AppShell";
 import OvertimeClient, { type ApprovalKind } from "./OvertimeClient";
 export const dynamic = "force-dynamic";
 
-// اعتماد العمل الإضافي والبيات: للمدير بس.
+// اعتماد العمل الإضافي والبيات: للمدير، وقسم النقل بيشوف بس.
 // الصفحة بتشتغل على يوم واحد (?date=YYYY-MM-DD)، والنوع بـ ?kind=bayat (الافتراضي العمل الإضافي)
 export default async function OvertimePage({ searchParams }: { searchParams: { date?: string; kind?: string } }) {
   const supabase = createSupabaseServerClient();
-  const { user, role } = await getUserRole();
+  const { user, role, readOnly } = await getUserRole({ allowTransport: true });
   if (!user) redirect("/login");
-  if (role !== "manager") redirect("/dashboard");
+  if (role !== "manager" && role !== "transport") redirect("/dashboard");
 
   const kind: ApprovalKind = searchParams.kind === "bayat" ? "bayat" : "overtime";
   const table = kind === "bayat" ? "bayat" : "overtime";
@@ -53,6 +53,7 @@ export default async function OvertimePage({ searchParams }: { searchParams: { d
       <OvertimeClient
         key={kind}
         kind={kind}
+        readOnly={readOnly}
         kindCounts={kindCounts}
         initialDate={requested ?? todayStr}
         pendingDays={pendingDays}

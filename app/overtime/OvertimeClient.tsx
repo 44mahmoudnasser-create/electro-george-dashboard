@@ -67,9 +67,10 @@ const KINDS: Record<ApprovalKind, { table: string; rpc: string; label: string; t
 };
 
 export default function OvertimeClient({
-  kind, kindCounts, initialDate, pendingDays: initialPendingDays, initialHistory, technicians, userNames,
+  kind, readOnly, kindCounts, initialDate, pendingDays: initialPendingDays, initialHistory, technicians, userNames,
 }: {
   kind: ApprovalKind;
+  readOnly: boolean;   // عرض فقط: من غير أي أزرار اعتماد أو تعديل
   kindCounts: Record<ApprovalKind, number>;
   initialDate: string;
   pendingDays: { date: string; count: number }[];
@@ -280,6 +281,7 @@ export default function OvertimeClient({
       ...toReject.map(id => ({ tech_id: id, date, status: "rejected" as const, decided_by: null, decided_at: now })),
       ...prev,
     ]);
+    fetch("/api/overtime/notify", { method: "POST" }).catch(() => {});   // إشعار قسم النقل
     toast.success(`تم اعتماد ${toApprove.length}${toReject.length ? ` ورفض ${toReject.length}` : ""}`);
     setRemoved([]); setAdded([]);
     await Promise.all([loadDay(date), refreshPendingDays()]);
@@ -291,7 +293,7 @@ export default function OvertimeClient({
   return (
     <Page>
       <PageHeader
-        title={`اعتماد ${K.label}`}
+        title={readOnly ? K.label : `اعتماد ${K.label}`}
         icon={kind === "bayat" ? Moon : Clock}
         subtitle={view === "history" ? "القرارات في آخر 30 يوم" : fmtDate(date)}
         actions={view !== "history" && <>
@@ -303,10 +305,10 @@ export default function OvertimeClient({
             <button type="button" onClick={() => changeDate(addDays(date, 1))} aria-label="اليوم التالي" title="اليوم التالي"
               className="eg-btn-ghost eg-btn-sm eg-btn-icon"><ChevronLeft className="size-4" /></button>
           </div>
-          <button type="button" onClick={approveDay} disabled={saving || loading || actionCount === 0} className="eg-btn-success eg-btn-sm">
+          {!readOnly && <button type="button" onClick={approveDay} disabled={saving || loading || actionCount === 0} className="eg-btn-success eg-btn-sm">
             {saving ? <Spinner className="size-3.5" /> : <CheckCheck className="size-3.5" />}
             اعتماد اليوم ({toApprove.length}{toReject.length ? ` · رفض ${toReject.length}` : ""})
-          </button>
+          </button>}
         </>}
         tabs={
           <Tabs<View>
@@ -396,12 +398,14 @@ export default function OvertimeClient({
           <>
             <div className="eg-card flex flex-wrap items-center gap-2">
               <StatPill label="بانتظار الاعتماد" value={counts.pending} tone="warning" />
-              <StatPill label="إضافة المدير" value={counts.added} tone="accent" />
-              <StatPill label="سيُرفض / يُلغى" value={counts.removed + counts.revoked} tone="danger" />
+              {!readOnly && <>
+                <StatPill label="إضافة المدير" value={counts.added} tone="accent" />
+                <StatPill label="سيُرفض / يُلغى" value={counts.removed + counts.revoked} tone="danger" />
+              </>}
               <StatPill label="معتمد" value={counts.approved} tone="success" />
               <StatPill label="مرفوض" value={counts.rejected} tone="muted" />
               {/* إضافة فني: بحث بالاسم أو القسم أو خط السير */}
-              <div className="relative ms-auto w-full sm:w-72">
+              {!readOnly && <div className="relative ms-auto w-full sm:w-72">
                 <UserPlus className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtext" />
                 <input
                   type="search"
@@ -445,7 +449,7 @@ export default function OvertimeClient({
                     ))}
                   </div>
                 )}
-              </div>
+              </div>}
             </div>
 
             {loading ? (
@@ -464,7 +468,7 @@ export default function OvertimeClient({
                         <th className="w-32 text-center">عدد الفنيين</th>
                         <th className="w-28 text-center">معتمد</th>
                         <th className="w-32 text-center">بانتظار الاعتماد</th>
-                        <th className="w-36 text-center">إجراء</th>
+                        {!readOnly && <th className="w-36 text-center">إجراء</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -483,7 +487,7 @@ export default function OvertimeClient({
                           <td className="text-center text-base font-bold tabular-nums text-text">{r.total}</td>
                           <td className="text-center tabular-nums text-success">{r.approved || "—"}</td>
                           <td className="text-center tabular-nums text-warning">{r.waiting || "—"}</td>
-                          <td className="text-center">
+                          {!readOnly && <td className="text-center">
                             {r.total > 0 ? (
                               <button type="button" disabled={saving} onClick={() => cancelRoute(r)}
                                 className="eg-btn-subtle eg-btn-sm text-danger">
@@ -494,7 +498,7 @@ export default function OvertimeClient({
                                 <Undo2 className="size-3.5" />تراجع
                               </button>
                             )}
-                          </td>
+                          </td>}
                         </tr>
                       ))}
                       <tr className="border-t-2 border-border bg-accent/5 font-semibold">
@@ -502,7 +506,7 @@ export default function OvertimeClient({
                         <td className="text-center tabular-nums">{routeSummary.reduce((s, r) => s + r.total, 0)}</td>
                         <td className="text-center tabular-nums text-success">{routeSummary.reduce((s, r) => s + r.approved, 0)}</td>
                         <td className="text-center tabular-nums text-warning">{routeSummary.reduce((s, r) => s + r.waiting, 0)}</td>
-                        <td />
+                        {!readOnly && <td />}
                       </tr>
                     </tbody>
                   </table>
@@ -511,7 +515,7 @@ export default function OvertimeClient({
             ) : entries.length === 0 ? (
               <div className="eg-card">
                 <EmptyState icon={CheckCheck} message={`لا يوجد ${K.title} في هذا اليوم`}
-                  description={`الطلبات بتوصل هنا لما السكرتارية تعلّم «${K.title}» في صفحة الحضور وتحفظ. ممكن تضيف فنيين من القائمة فوق.`} />
+                  description={readOnly ? undefined : `الطلبات بتوصل هنا لما السكرتارية تعلّم «${K.title}» في صفحة الحضور وتحفظ. ممكن تضيف فنيين من القائمة فوق.`} />
               </div>
             ) : groups.map(g => {
               const waiting = g.list.filter(e => e.state === "pending" || e.state === "added").length;
@@ -529,7 +533,7 @@ export default function OvertimeClient({
                           <th>الفني</th>
                           <th>خط السير</th>
                           <th className="w-36">الحالة</th>
-                          <th className="w-28 text-center">إجراء</th>
+                          {!readOnly && <th className="w-28 text-center">إجراء</th>}
                         </tr>
                       </thead>
                       <tbody>
@@ -550,7 +554,7 @@ export default function OvertimeClient({
                               </td>
                               <td className="text-xs text-subtext">{routeOf(e.tech_id)}</td>
                               <td><Badge label={b.label} tone={b.tone} /></td>
-                              <td className="text-center">
+                              {!readOnly && <td className="text-center">
                                 {(e.state === "approved" || e.state === "revoked") && (
                                   <button type="button" disabled={saving} onClick={() => toggleRemove(e.tech_id)}
                                     title={e.state === "approved" ? "إلغاء الاعتماد (يتنفذ مع «اعتماد اليوم»)" : undefined}
@@ -570,7 +574,7 @@ export default function OvertimeClient({
                                     <X className="size-3.5" />إزالة
                                   </button>
                                 )}
-                              </td>
+                              </td>}
                             </tr>
                           );
                         })}

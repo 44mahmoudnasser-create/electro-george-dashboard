@@ -419,6 +419,7 @@ export default function AttendanceClient({
       });
     }
 
+    if (isManager) fetch("/api/overtime/notify", { method: "POST" }).catch(() => {});   // إشعار النقل لو اعتماد اتغيّر
     fetch("/api/push/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

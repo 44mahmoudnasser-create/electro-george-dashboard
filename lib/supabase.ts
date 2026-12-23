@@ -3,11 +3,13 @@ import { createBrowserClient } from "@supabase/ssr";
 // حساب "عرض فقط": بنوقف أي طلب حفظ أو تعديل من المتصفح برسالة واضحة.
 // (المنع الحقيقي في الداتابيز — ده بس علشان الرسالة تبقى مفهومة بدل خطأ RLS)
 let readOnlyMode = false;
+let pushAllowed = false;   // النقل: عرض فقط ما عدا تفعيل الإشعارات على جهازه (070)
 let plannerMode = false;   // التخطيط: عرض فقط ما عدا بيانات أوامر العمل
-export const setReadOnlyMode = (on: boolean, planner = false) => {
+export const setReadOnlyMode = (on: boolean, planner = false, allowPush = false) => {
   if (typeof window === "undefined") return;   // على المتصفح بس (السيرفر مشترك بين المستخدمين)
   readOnlyMode = on;
   plannerMode = planner;
+  pushAllowed = allowPush;
 };
 
 export const READ_ONLY_MESSAGE = "حساب عرض فقط — لا يمكن الحفظ أو التعديل";
@@ -25,6 +27,7 @@ const guardedFetch: typeof fetch = (input, init) => {
     const isData = url.includes("/rest/v1/") || url.includes("/storage/v1/");
     const isReadRpc = READ_RPCS.some(f => url.includes(`/rest/v1/rpc/${f}`));
     if (isWrite && isData && !isReadRpc && !url.includes("/storage/v1/object/sign/")
+        && !(pushAllowed && url.includes("/rest/v1/push_subscriptions"))
         && !(plannerMode && PLANNER_WRITES.test(url))) {
       const message = plannerMode ? PLANNER_MESSAGE : READ_ONLY_MESSAGE;
       return Promise.resolve(new Response(

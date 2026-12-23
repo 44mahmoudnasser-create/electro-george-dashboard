@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "./supabase-server";
-import { isPlannerRole, isViewerRole, viewAsRole } from "./roles";
+import { TRANSPORT_ROLE, isPlannerRole, isTransportUser, isViewerRole, viewAsRole } from "./roles";
 
 export type ShellUserData = {
   id: string;
@@ -26,15 +26,16 @@ export async function getShellUser(): Promise<ShellUserData | null> {
       .maybeSingle();
     const metaRole = user.user_metadata?.role as string | undefined;
     const role = data?.role ?? metaRole ?? "admin";
+    const transport = isTransportUser(role, data?.department);
     const { data: perms } = await supabase.from("wh_role_permissions").select("permission").eq("role", role);
     return {
       id: user.id,
       name: data?.full_name ?? (user.user_metadata?.full_name as string | undefined) ?? null,
       email: data?.email ?? user.email ?? null,
-      role: viewAsRole(role),
+      role: transport ? TRANSPORT_ROLE : viewAsRole(role),
       department: data?.department ?? null,
       whPerms: (perms ?? []).map(p => p.permission as string),
-      readOnly: isViewerRole(role),
+      readOnly: transport || isViewerRole(role),
       planner: isPlannerRole(role),
     };
   } catch {

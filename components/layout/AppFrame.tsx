@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { supabase, setReadOnlyMode } from "@/lib/supabase";
-import { isPlannerRole, isViewerRole, viewAsRole } from "@/lib/roles";
+import { TRANSPORT_ROLE, isPlannerRole, isTransportUser, isViewerRole, viewAsRole } from "@/lib/roles";
 import Sidebar, { Avatar, BrandMark, type CurrentUser } from "./Sidebar";
 
 /* ═══════════════════════════════════════════════════════════════
@@ -39,15 +39,16 @@ export default function AppFrame({
         .eq("id", authUser.id)
         .maybeSingle();
       const role = data?.role ?? metaRole ?? "admin";
+      const transport = isTransportUser(role, data?.department);
       const { data: perms } = await supabase.from("wh_role_permissions").select("permission").eq("role", role);
       setUser({
         id: authUser.id,
         name: data?.full_name ?? (authUser.user_metadata?.full_name as string | undefined) ?? null,
         email: data?.email ?? authUser.email ?? null,
-        role: viewAsRole(role),
+        role: transport ? TRANSPORT_ROLE : viewAsRole(role),
         department: data?.department ?? null,
         whPerms: (perms ?? []).map(p => p.permission as string),
-        readOnly: isViewerRole(role),
+        readOnly: transport || isViewerRole(role),
         planner: isPlannerRole(role),
       });
     };
@@ -61,7 +62,7 @@ export default function AppFrame({
   }, []);
 
   // حساب "عرض فقط": المتصفح بيوقف أي طلب حفظ أو تعديل قبل ما يتبعت
-  setReadOnlyMode(!!user?.readOnly, !!user?.planner);
+  setReadOnlyMode(!!user?.readOnly, !!user?.planner, user?.role === TRANSPORT_ROLE);
 
   if (BARE_PATHS.includes(pathname)) return <>{children}</>;
   return <Shell user={user} initialCollapsed={initialCollapsed}>{children}</Shell>;

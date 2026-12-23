@@ -13,6 +13,7 @@ export const ROLE_LABEL: Record<string, string> = {
   planing: "التخطيط",
   planning: "التخطيط",
   viewer: "عرض فقط",
+  transport: "النقل",
 };
 
 // أدوار "عرض فقط": بتشوف كل الصفحات والبيانات زي المدير، لكن ما تقدرش تحفظ أو تعدّل أي حاجة.
@@ -24,6 +25,12 @@ export const PLANNER_ROLES = ["planing", "planning"];
 export const isPlannerRole = (role?: string | null) => !!role && PLANNER_ROLES.includes(role);
 // الدور اللي الصفحات بتتعامل بيه في العرض: "عرض فقط" بيشوف زي المدير
 export const viewAsRole = (role: string) => (isViewerRole(role) ? "manager" : role);
+
+// قسم النقل: بيشوف صفحة العمل الإضافي والبيات بس (عرض فقط)، وبيوصله إشعار بالاعتماد والإلغاء.
+// بيتحدد بالقسم (أو الدور transport)، ولازم يفضل زي is_transport_user() في الداتابيز (070).
+export const TRANSPORT_ROLE = "transport";
+export const isTransportUser = (role?: string | null, department?: string | null) =>
+  role !== "manager" && (role === TRANSPORT_ROLE || (department ?? "").trim().toLowerCase() === "transport");
 
 // أسماء الأقسام الثابتة (اسم واحد لكل قسم في كل الشاشات، من غير كلمة "قسم")
 export const DEPT_LABEL: Record<string, string> = {
@@ -38,6 +45,7 @@ export const DEPT_LABEL: Record<string, string> = {
   // سلسلة الإمداد قسم فيه تدرج وظيفي: SUPMANAGER هو مديره
   SUPPLYCHAIN: "سلسلة الإمداد",
   SUPMANAGER: "مدير سلسلة الإمداد",
+  TRANSPORT: "النقل",
 };
 
 export const roleLabel = (role?: string | null) =>

@@ -109,7 +109,7 @@ export default function Sidebar({
     setPushBusy(true);
     try {
       const ok = await subscribeToPush(user.id);
-      if (ok) toast.success("تم تفعيل إشعارات الحضور على هذا الجهاز");
+      if (ok) toast.success("تم تفعيل الإشعارات على هذا الجهاز");
       else toast.error("تعذّر تفعيل الإشعارات. تأكد من السماح بها في إعدادات المتصفح");
     } catch (e) {
       toast.error((e as Error).message || "حدثت مشكلة، حاول مرة أخرى");
@@ -119,7 +119,8 @@ export default function Sidebar({
   };
 
   const displayName = user?.name || user?.email || "—";
-  const canPush = ["manager", "admin"].includes(role) && !!user?.id && !user?.readOnly;
+  const isTransport = role === "transport";
+  const canPush = !!user?.id && (isTransport || (["manager", "admin"].includes(role) && !user?.readOnly));
 
   return (
     <>
@@ -256,7 +257,7 @@ export default function Sidebar({
               <MenuItem icon={KeyRound} onClick={() => { setMenuOpen(false); setPwOpen(true); }}>تغيير كلمة المرور</MenuItem>
               {canPush && (
                 <MenuItem icon={Bell} onClick={enablePush} disabled={pushBusy}>
-                  {pushBusy ? <span className="inline-flex items-center gap-2"><Spinner className="size-3.5" />جارٍ التفعيل...</span> : "تفعيل إشعارات الحضور"}
+                  {pushBusy ? <span className="inline-flex items-center gap-2"><Spinner className="size-3.5" />جارٍ التفعيل...</span> : isTransport ? "تفعيل إشعارات الإضافي والبيات" : "تفعيل إشعارات الحضور"}
                 </MenuItem>
               )}
               <div className="my-1 border-t border-border/60" />
