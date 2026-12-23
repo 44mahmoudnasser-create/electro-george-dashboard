@@ -472,8 +472,9 @@ export default function AttendanceClient({
     const techIds = visibleTechnicians.map(t => t.id);
     if (techIds.length === 0 || printing) return;
     setPrinting(true);
+    // الكشف مش محتاج اعتماد: المعتمد + اللي لسه بانتظار الاعتماد (المرفوض لأ)
     const { data, error } = await supabase.from("overtime")
-      .select("tech_id").eq("date", date).eq("has_overtime", true).in("tech_id", techIds);
+      .select("tech_id").eq("date", date).or("has_overtime.eq.true,status.eq.pending").in("tech_id", techIds);
     if (error) { setPrinting(false); toast.error(error.message); return; }
     const otIds = new Set((data ?? []).map(r => r.tech_id));
     const people = visibleTechnicians
@@ -481,7 +482,7 @@ export default function AttendanceClient({
       .map(t => ({ name: t.name, route: t.route ?? null, dept: t.department ?? null }));
     if (people.length === 0) {
       setPrinting(false);
-      toast.warning("لا يوجد عمل إضافي معتمد في هذا التاريخ");
+      toast.warning("لا يوجد عمل إضافي محفوظ في هذا التاريخ");
       return;
     }
     try {
